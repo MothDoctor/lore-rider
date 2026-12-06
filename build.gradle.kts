@@ -24,11 +24,15 @@ dependencies {
     testImplementation(libs.junit)
 
     intellijPlatform {
-        intellijIdea("2026.2")
+        intellijIdea("2026.3")
         testFramework(TestFrameworkType.Platform)
 
         // Pairs with the com.intellij.modules.vcs entry in plugin.xml.
+        bundledModule("intellij.platform.vcs")
+        bundledModule("intellij.platform.vcs.core")
+        bundledModule("intellij.platform.vcs.shared")
         bundledModule("intellij.platform.vcs.impl")
+        bundledModule("intellij.platform.vcs.impl.shared")
 
         pluginVerifier()
         zipSigner()
@@ -95,7 +99,7 @@ intellijPlatform {
             // 261 is the earliest build on JBR 25, where java.lang.foreign stops
             // being a preview API. Rider 2026.1 is 261.
             sinceBuild = "261"
-            untilBuild = "262.*"
+            untilBuild = "263.*"
         }
 
         vendor {
@@ -157,7 +161,7 @@ intellijPlatform {
 
         ides {
             recommended()
-            // The plugin compiles against 2026.2 but claims 261, so check an
+            // The plugin compiles against 2026.3 but claims 261, so check an
             // installed IDE at the low end of the range:
             //   ./gradlew verifyPlugin -PverifyAgainstIde=<path to IDE>
             verifyAgainstIde?.let { local(it) }
