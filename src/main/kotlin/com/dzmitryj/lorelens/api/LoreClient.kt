@@ -4,7 +4,7 @@ import com.dzmitryj.lorelens.ffi.EventPump
 import com.dzmitryj.lorelens.ffi.LoreArgs
 import com.dzmitryj.lorelens.ffi.LoreCallException
 import com.dzmitryj.lorelens.ffi.LoreResult
-import com.dzmitryj.lorelens.ffi.generated.ErrorEvent
+import com.dzmitryj.lorelens.ffi.generated.CompleteEvent
 import com.dzmitryj.lorelens.ffi.generated.LoreBuildInfo
 import com.dzmitryj.lorelens.ffi.generated.LoreFunctions
 import com.dzmitryj.lorelens.ffi.generated.lore_repository_create_args_t
@@ -81,10 +81,9 @@ object LoreClient {
         }
 
         val code = result.statusOrNull()?.name ?: "code ${result.status ?: result.returnCode}"
-        // Lore names the offending field in the error event, which is the only
-        // place the actual reason appears.
-        val detail = result.filter<ErrorEvent>()
-            .map { it.error_inner }
+        // Lore reports terminal failure details on the Complete event.
+        val detail = result.filter<CompleteEvent>()
+            .map { it.error.message }
             .filter { it.isNotBlank() }
             .distinct()
             .joinToString("; ")

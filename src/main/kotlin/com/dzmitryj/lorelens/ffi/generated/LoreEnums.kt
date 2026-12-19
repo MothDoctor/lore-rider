@@ -1,4 +1,4 @@
-// Generated from lore.h 0.14.0 by :codegen. Do not edit.
+// Generated from lore.h 0.16.0 by :codegen. Do not edit.
 package com.dzmitryj.lorelens.ffi.generated
 
 /**
@@ -66,17 +66,9 @@ object lore_compression_mode_t {
 }
 
 /**
- * Small discriminator enum for the per-item terminal events of the revision-tree API.
- * 
- * Narrower than the general library error code: an event embeds this so a caller can branch on
- * the common cases cheaply, without reading a message. The cost is that it names only five
- * outcomes, so errors outside them arrive as `Internal`. The storage API carries a full
- * [`LoreErrorDetail`] on its per-item events instead, and no longer uses this enum.
- * 
- * The values are the error codes themselves, taken from the registry in
- * `lore_base::error`, so a code read from a per-item event means the same
- * thing as the code on `Complete.status`. This enum names the subset a
- * per-item event can carry; it is not a second numbering.
+ * The error codes Lore reports, each named after the error that carries it: the values of a
+ * `Complete` event's `status`, of a synchronous call's return value and of
+ * `lore_error_detail_t.error_code`.
  * 
  */
 object lore_error_code_t {
@@ -89,33 +81,261 @@ object lore_error_code_t {
      */
     const val LORE_ERROR_CODE_INVALID_ARGUMENTS: Int = 3
     /**
-     * A content-addressable object could not be found in any store.
+     * A path is not valid.
      */
-    const val LORE_ERROR_CODE_ADDRESS_NOT_FOUND: Int = 80
+    const val LORE_ERROR_CODE_INVALID_PATH: Int = 4
     /**
-     * An internal error occurred.
+     * An address is not valid.
      */
-    const val LORE_ERROR_CODE_INTERNAL: Int = -1
+    const val LORE_ERROR_CODE_INVALID_ADDRESS: Int = 5
+    /**
+     * A path does not name a link.
+     */
+    const val LORE_ERROR_CODE_NOT_A_LINK: Int = 6
+    /**
+     * A path does not name a layer.
+     */
+    const val LORE_ERROR_CODE_NOT_A_LAYER: Int = 7
+    /**
+     * A node was reached as the child of a node that is not its parent.
+     */
+    const val LORE_ERROR_CODE_INVALID_NODE_HIERARCHY: Int = 8
+    /**
+     * The operation is not supported.
+     */
+    const val LORE_ERROR_CODE_NOT_SUPPORTED: Int = 9
+    /**
+     * The caller is not authenticated.
+     */
+    const val LORE_ERROR_CODE_NOT_AUTHENTICATED: Int = 16
+    /**
+     * The caller is not authorized to access the repository.
+     */
+    const val LORE_ERROR_CODE_NOT_AUTHORIZED: Int = 17
+    /**
+     * No token is stored.
+     */
+    const val LORE_ERROR_CODE_TOKEN_NOT_FOUND: Int = 18
+    /**
+     * The operation requires write access.
+     */
+    const val LORE_ERROR_CODE_WRITE_REQUIRED: Int = 19
+    /**
+     * The connection to the server was lost.
+     */
+    const val LORE_ERROR_CODE_DISCONNECTED: Int = 28
+    /**
+     * The remote could not be reached.
+     */
+    const val LORE_ERROR_CODE_NOT_CONNECTED: Int = 29
+    /**
+     * The server is in maintenance mode.
+     */
+    const val LORE_ERROR_CODE_MAINTENANCE: Int = 30
     /**
      * The backing store is overloaded; the caller should retry later.
      */
     const val LORE_ERROR_CODE_SLOW_DOWN: Int = 31
+    /**
+     * No Lore service could be reached or started, so the operation did not run.
+     */
+    const val LORE_ERROR_CODE_SERVICE_UNAVAILABLE: Int = 32
+    /**
+     * The caller cancelled the call, or left or timed out, so the operation stopped before its end.
+     */
+    const val LORE_ERROR_CODE_CANCELLED: Int = 33
+    /**
+     * Nothing is staged for commit.
+     */
+    const val LORE_ERROR_CODE_NOTHING_STAGED: Int = 40
+    /**
+     * The branch's latest revision has moved on.
+     */
+    const val LORE_ERROR_CODE_BRANCH_ADVANCED: Int = 41
+    /**
+     * The branch history is divergent.
+     */
+    const val LORE_ERROR_CODE_DIVERGENT: Int = 42
+    /**
+     * A path is still in conflict.
+     */
+    const val LORE_ERROR_CODE_CONFLICT: Int = 43
+    /**
+     * Local modifications prevent the operation.
+     */
+    const val LORE_ERROR_CODE_LOCAL_MODIFICATIONS: Int = 44
+    /**
+     * The resource is locked by someone else.
+     */
+    const val LORE_ERROR_CODE_LOCK_NOT_OWNED: Int = 45
+    /**
+     * The new metadata is identical to the original.
+     */
+    const val LORE_ERROR_CODE_IDENTICAL_METADATA: Int = 46
+    /**
+     * A protected branch can't be archived.
+     */
+    const val LORE_ERROR_CODE_DELETE_PROTECTED: Int = 47
+    /**
+     * The current branch can't be archived.
+     */
+    const val LORE_ERROR_CODE_DELETE_CURRENT: Int = 48
+    /**
+     * The repository's default branch can't be archived.
+     */
+    const val LORE_ERROR_CODE_DELETE_DEFAULT: Int = 49
+    /**
+     * A mount the operation must change is busy.
+     */
+    const val LORE_ERROR_CODE_MOUNTS_BUSY: Int = 51
+    /**
+     * The remote branch of a link has revisions the local branch does not.
+     */
+    const val LORE_ERROR_CODE_LINK_DIVERGENT: Int = 52
+    /**
+     * The mounts of a linked repository disagree on their revision, branch or flags.
+     */
+    const val LORE_ERROR_CODE_LINK_PINS_DIVERGE: Int = 53
+    /**
+     * A repository rename may have stopped after its checks passed; run it again to complete it.
+     */
+    const val LORE_ERROR_CODE_REPOSITORY_RENAME_INCOMPLETE: Int = 54
+    /**
+     * The instance is in use by another command or process; retry later.
+     */
+    const val LORE_ERROR_CODE_WOULD_BLOCK: Int = 55
+    /**
+     * The target repository is already used in a layer.
+     */
+    const val LORE_ERROR_CODE_ALREADY_LINKED: Int = 56
+    /**
+     * The branch already exists.
+     */
+    const val LORE_ERROR_CODE_BRANCH_ALREADY_EXISTS: Int = 57
+    /**
+     * A repository already exists at the path.
+     */
+    const val LORE_ERROR_CODE_REPOSITORY_ALREADY_EXISTS: Int = 58
+    /**
+     * A resource the operation would create exists already, or one it would claim is held by
+     * another.
+     */
+    const val LORE_ERROR_CODE_ALREADY_EXISTS: Int = 59
+    /**
+     * A requested item was not found.
+     */
+    const val LORE_ERROR_CODE_NOT_FOUND: Int = 79
+    /**
+     * A content-addressable object could not be found in any store.
+     */
+    const val LORE_ERROR_CODE_ADDRESS_NOT_FOUND: Int = 80
+    /**
+     * A payload could not be found with its hash.
+     */
+    const val LORE_ERROR_CODE_PAYLOAD_NOT_FOUND: Int = 81
+    /**
+     * A file path could not be resolved to a tracked node or found in the file system.
+     */
+    const val LORE_ERROR_CODE_FILE_NOT_FOUND: Int = 82
+    /**
+     * A node was not found.
+     */
+    const val LORE_ERROR_CODE_NODE_NOT_FOUND: Int = 83
+    /**
+     * A link was not found.
+     */
+    const val LORE_ERROR_CODE_LINK_NOT_FOUND: Int = 84
+    /**
+     * No link is mounted at the path.
+     */
+    const val LORE_ERROR_CODE_LINK_PATH_NOT_FOUND: Int = 85
+    /**
+     * A layer was not found.
+     */
+    const val LORE_ERROR_CODE_LAYER_NOT_FOUND: Int = 86
+    /**
+     * A branch was not found.
+     */
+    const val LORE_ERROR_CODE_BRANCH_NOT_FOUND: Int = 87
+    /**
+     * A revision was not found.
+     */
+    const val LORE_ERROR_CODE_REVISION_NOT_FOUND: Int = 88
+    /**
+     * A repository was not found.
+     */
+    const val LORE_ERROR_CODE_REPOSITORY_NOT_FOUND: Int = 89
+    /**
+     * No shared store exists at the path.
+     */
+    const val LORE_ERROR_CODE_SHARED_STORE_NOT_FOUND: Int = 90
+    /**
+     * A lock does not exist.
+     */
+    const val LORE_ERROR_CODE_LOCK_NOT_FOUND: Int = 91
+    /**
+     * A plugin was not found.
+     */
+    const val LORE_ERROR_CODE_PLUGIN_NOT_FOUND: Int = 92
+    /**
+     * No commit identity is configured.
+     */
+    const val LORE_ERROR_CODE_MISSING_IDENTITY: Int = 110
+    /**
+     * No remote is configured.
+     */
+    const val LORE_ERROR_CODE_NO_REMOTE: Int = 111
+    /**
+     * A plugin's configuration is not valid.
+     */
+    const val LORE_ERROR_CODE_PLUGIN_CONFIG_ERROR: Int = 112
+    /**
+     * A plugin failed to initialize.
+     */
+    const val LORE_ERROR_CODE_PLUGIN_INIT_ERROR: Int = 113
+    /**
+     * A size bound refused the operation, such as a name over its length bound.
+     */
+    const val LORE_ERROR_CODE_OVERSIZED: Int = 118
+    /**
+     * A history search reached its maximum depth.
+     */
+    const val LORE_ERROR_CODE_MAX_HISTORY_SEARCH_DEPTH: Int = 119
+    /**
+     * Compression would be inefficient.
+     */
+    const val LORE_ERROR_CODE_INEFFICIENT_COMPRESSION: Int = 120
+    /**
+     * Lore has been shut down.
+     */
+    const val LORE_ERROR_CODE_SHUT_DOWN: Int = 193
+    /**
+     * Calls are still running, so the library was not shut down.
+     */
+    const val LORE_ERROR_CODE_CALLS_STILL_RUNNING: Int = 194
+    /**
+     * Shutdown was called from inside an event callback.
+     */
+    const val LORE_ERROR_CODE_SHUT_DOWN_IN_CALLBACK: Int = 195
+    /**
+     * An internal error occurred.
+     */
+    const val LORE_ERROR_CODE_INTERNAL: Int = -1
 }
 
 /**
  * An event delivered to a callback. Each variant names a kind of event and
  * carries the data for that event.
+ * 
+ * A new variant goes last, so that every other variant keeps its value, and
+ * its encoding in the messages of the Lore service, which name an event by
+ * its position in this list.
  */
 object lore_event_id_t {
     /**
      * A progress update.
      */
     const val LORE_EVENT_PROGRESS: Int = 0
-    /**
-     * An error encountered during an operation. A terminal failure is
-     * reported on the `Complete` event in its `error` field.
-     */
-    const val LORE_EVENT_ERROR: Int = 1
     /**
      * An operation completed.
      */
@@ -1093,6 +1313,93 @@ object lore_event_id_t {
      * The completion of an instance clone operation.
      */
     const val LORE_EVENT_REPOSITORY_INSTANCE_CLONE_COMPLETE: Int = 245
+    /**
+     * One branch, as one location holds it.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_BRANCH: Int = 246
+    /**
+     * One repository instance on a branch, as the local store records it.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_INSTANCE: Int = 247
+    /**
+     * One revision, as one location resolves it.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_REVISION: Int = 248
+    /**
+     * A revision graph call's outcome at one location.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_LOCATION_COMPLETE: Int = 249
+    /**
+     * One metadata entry of a branch, as one location holds it.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_BRANCH_METADATA: Int = 250
+    /**
+     * A branch sync's outcome.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_BRANCH_SYNCED: Int = 251
+    /**
+     * A link row both branches changed, which the merge holds open.
+     */
+    const val LORE_EVENT_BRANCH_MERGE_LINK_PIN_CONFLICT: Int = 252
+    /**
+     * A divergent link row was settled to one side.
+     */
+    const val LORE_EVENT_BRANCH_MERGE_LINK_PIN_RESOLVED: Int = 253
+    /**
+     * What one storage put or upload call cost.
+     */
+    const val LORE_EVENT_STORAGE_PUT_STATS: Int = 254
+    /**
+     * A branch push's outcome.
+     */
+    const val LORE_EVENT_REVISION_GRAPH_BRANCH_PUSHED: Int = 255
+    /**
+     * A scope was created, or an archived one restored.
+     */
+    const val LORE_EVENT_SCOPE_CREATE: Int = 256
+    /**
+     * Information about a scope.
+     */
+    const val LORE_EVENT_SCOPE_INFO: Int = 257
+    /**
+     * A scope was renamed.
+     */
+    const val LORE_EVENT_SCOPE_RENAME: Int = 258
+    /**
+     * A scope was archived.
+     */
+    const val LORE_EVENT_SCOPE_ARCHIVE: Int = 259
+    /**
+     * The scope of a branch, which a branch create and a branch info report.
+     */
+    const val LORE_EVENT_BRANCH_SCOPE: Int = 260
+    /**
+     * A notification that a repository was renamed.
+     */
+    const val LORE_EVENT_NOTIFICATION_REPOSITORY_RENAMED: Int = 261
+    /**
+     * One file's unmergeability, and what decided it: one a show reports, or one a set gave a
+     * decision, with the state the set leaves.
+     */
+    const val LORE_EVENT_FILE_UNMERGEABLE: Int = 262
+}
+
+/**
+ * Whether the external root of a global data directory can be used.
+ */
+object lore_external_root_state_t {
+    /**
+     * The root can be used.
+     */
+    const val LORE_EXTERNAL_ROOT_STATE_AVAILABLE: Int = 0
+    /**
+     * The root can't be used.
+     */
+    const val LORE_EXTERNAL_ROOT_STATE_UNAVAILABLE: Int = 1
+    /**
+     * A move of the root is under way, or was interrupted.
+     */
+    const val LORE_EXTERNAL_ROOT_STATE_INTERRUPTED: Int = 2
 }
 
 /**
@@ -1206,6 +1513,28 @@ object lore_key_type_t {
      * back to an ordinary mutable store write, which does carry it like any other type.
      */
     const val LORE_KEY_TYPE_RESOLVE: Int = 7
+    /**
+     * Key refers to scope metadata.
+     */
+    const val LORE_KEY_TYPE_SCOPE_METADATA: Int = 8
+    /**
+     * Key refers to a scope identifier.
+     */
+    const val LORE_KEY_TYPE_SCOPE_ID: Int = 9
+}
+
+/**
+ * Which side a divergent link row was settled to.
+ */
+object lore_link_pin_resolution_t {
+    /**
+     * The row this branch held.
+     */
+    const val LORE_LINK_PIN_RESOLUTION_MINE: Int = 0
+    /**
+     * The row the merged branch held.
+     */
+    const val LORE_LINK_PIN_RESOLUTION_THEIRS: Int = 1
 }
 
 /**
@@ -1296,7 +1625,7 @@ object lore_metadata_type_t {
      */
     const val LORE_METADATA_TYPE_STRING: Int = 6
     /**
-     * Raw bytes, stored exactly as supplied and of any length.
+     * Raw bytes of any length.
      */
     const val LORE_METADATA_TYPE_BINARY: Int = 255
 }
@@ -1411,6 +1740,62 @@ object lore_repository_instance_delete_phase_t {
 }
 
 /**
+ * Whether a registered instance is mounted.
+ */
+object lore_repository_instance_mount_state_t {
+    /**
+     * Lore can't tell whether the instance is mounted. One of these holds:
+     * - The registration names no instance. The event's `instance_id` is zero.
+     * - The process that ran the call keeps no record of mounts, and the instance's VFS is
+     * SWFS, FUSE, unknown or unreadable. Only the Lore service keeps a record of mounts. A
+     * Lore service whose start failed to set up that record keeps none.
+     */
+    const val LORE_REPOSITORY_INSTANCE_MOUNT_STATE_UNKNOWN: Int = 0
+    /**
+     * The Lore service that ran the call records a mount of the instance
+     */
+    const val LORE_REPOSITORY_INSTANCE_MOUNT_STATE_MOUNTED: Int = 1
+    /**
+     * The Lore service that ran the call records no mount of the instance, or the instance is
+     * an ordinary instance, which has no mount
+     */
+    const val LORE_REPOSITORY_INSTANCE_MOUNT_STATE_NOT_MOUNTED: Int = 2
+}
+
+/**
+ * The VFS that serves the working tree of a registered instance. Its values aren't those of
+ * `lore_vfs_type_t`. Here 0 is unknown and 1 is none. In `lore_vfs_type_t`, 0 is none.
+ */
+object lore_repository_instance_vfs_t {
+    /**
+     * The VFS isn't known, and no read failed. One of these holds:
+     * - The registration names no instance. The event's `instance_id` is zero.
+     * - The instance's path no longer exists, and nothing names a VFS for the instance. The
+     * instance may have been an ordinary instance or a virtual instance.
+     */
+    const val LORE_REPOSITORY_INSTANCE_VFS_UNKNOWN: Int = 0
+    /**
+     * No VFS: an ordinary instance, whose working tree is a directory on disk
+     */
+    const val LORE_REPOSITORY_INSTANCE_VFS_NONE: Int = 1
+    /**
+     * SWFS
+     */
+    const val LORE_REPOSITORY_INSTANCE_VFS_SWFS: Int = 2
+    /**
+     * FUSE
+     */
+    const val LORE_REPOSITORY_INSTANCE_VFS_FUSE: Int = 3
+    /**
+     * The VFS can't be read. A `LORE_EVENT_LOG` warning gives the reason. One of these holds:
+     * - Lore can't tell whether the instance has an external directory. For example, the
+     * external root is unavailable, or a move of it is under way or interrupted.
+     * - The config in the instance's external directory can't be read or parsed.
+     */
+    const val LORE_REPOSITORY_INSTANCE_VFS_UNREADABLE: Int = 4
+}
+
+/**
  * What a revision specifier names on a branch.
  */
 object lore_revision_resolve_target_t {
@@ -1449,6 +1834,48 @@ object lore_shared_store_mode_t {
      * Never back the repository with a shared store, whatever the global config says.
      */
     const val LORE_SHARED_STORE_MODE_DISABLED: Int = 2
+}
+
+/**
+ * The unmergeability decision to give a file. There is deliberately no zero value: a
+ * zero-initialized field has chosen no decision and must not be passed as one.
+ */
+object lore_unmergeable_decision_t {
+    /**
+     * The file is unmergeable, whatever the repository's extension list says.
+     */
+    const val LORE_UNMERGEABLE_DECISION_UNMERGEABLE: Int = 1
+    /**
+     * The file is mergeable, whatever the repository's extension list says.
+     */
+    const val LORE_UNMERGEABLE_DECISION_MERGEABLE: Int = 2
+    /**
+     * The file carries no decision of its own, and the repository's extension list decides.
+     */
+    const val LORE_UNMERGEABLE_DECISION_AUTO: Int = 3
+}
+
+/**
+ * What decided a file's unmergeability.
+ */
+object lore_unmergeable_source_t {
+    /**
+     * Neither the file nor the extension list: the file is mergeable.
+     */
+    const val LORE_UNMERGEABLE_SOURCE_NEITHER: Int = 0
+    /**
+     * The file's own decision.
+     */
+    const val LORE_UNMERGEABLE_SOURCE_FILE: Int = 1
+    /**
+     * An entry of the repository's extension list, matched by the file's name.
+     */
+    const val LORE_UNMERGEABLE_SOURCE_EXTENSION_LIST: Int = 2
+    /**
+     * The file carries no decision of its own and the repository's extension list could not be
+     * read, so the file's unmergeability is unknown.
+     */
+    const val LORE_UNMERGEABLE_SOURCE_LIST_UNAVAILABLE: Int = 3
 }
 
 /**

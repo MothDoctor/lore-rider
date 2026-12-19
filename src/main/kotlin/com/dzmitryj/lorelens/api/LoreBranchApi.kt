@@ -19,6 +19,7 @@ import com.dzmitryj.lorelens.ffi.generated.lore_branch_merge_resolve_mine_args_t
 import com.dzmitryj.lorelens.ffi.generated.lore_branch_merge_resolve_theirs_args_t
 import com.dzmitryj.lorelens.ffi.generated.lore_branch_merge_unresolve_args_t
 import com.dzmitryj.lorelens.ffi.generated.lore_branch_switch_args_t
+import com.dzmitryj.lorelens.ffi.generated.lore_global_args_t
 import com.dzmitryj.lorelens.model.LoreBranch
 import com.dzmitryj.lorelens.model.LoreBranchId
 import com.dzmitryj.lorelens.model.LoreBranchLocation
@@ -30,19 +31,27 @@ import java.nio.file.Path
 
 object LoreBranchApi {
 
+    // Lore 0.15 split lore_branch_list into one side per call, so fetch local
+    // and remote separately and keep local branches if the remote is unreachable.
     fun list(root: Path, includeArchived: Boolean = false): List<LoreBranch> =
+        listSide(root, includeArchived, remote = false, required = true) +
+            listSide(root, includeArchived = false, remote = true, required = false)
+
+    private fun listSide(root: Path, includeArchived: Boolean, remote: Boolean, required: Boolean): List<LoreBranch> =
         Arena.ofConfined().use { arena ->
             val args = LoreArgs(arena)
             val globals = args.globals(root)
+            if (remote) lore_global_args_t.remote(globals, 1)
             val options = arena.allocate(lore_branch_list_args_t.LAYOUT)
             lore_branch_list_args_t.archived(options, if (includeArchived) 1 else 0)
 
-            LoreClient.require(
-                EventPump.call(arena) { callback ->
-                    LoreFunctions.lore_branch_list.invokeExact(globals, options, callback) as Int
-                },
-                "branch list",
-            ).filter<BranchListEntryEvent>().map { it.toModel() }
+            val result = EventPump.call(arena) { callback ->
+                LoreFunctions.lore_branch_list.invokeExact(globals, options, callback) as Int
+            }
+            if (!required && !result.succeeded) return emptyList()
+            LoreClient.require(result, if (remote) "remote branch list" else "branch list")
+                .filter<BranchListEntryEvent>()
+                .map { it.toModel() }
         }
 
     fun create(root: Path, branch: String, category: String = ""): LoreResult =

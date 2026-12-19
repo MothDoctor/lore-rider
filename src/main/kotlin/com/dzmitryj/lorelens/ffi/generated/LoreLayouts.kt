@@ -1,4 +1,4 @@
-// Generated from lore.h 0.14.0 by :codegen. Do not edit.
+// Generated from lore.h 0.16.0 by :codegen. Do not edit.
 package com.dzmitryj.lorelens.ffi.generated
 
 import java.lang.foreign.MemoryLayout
@@ -59,7 +59,7 @@ object lore_auth_clear_args_t {
  * Event data describing a stored authentication identity.
  */
 object lore_auth_identity_event_data_t {
-    const val SIZE: Long = 88L
+    const val SIZE: Long = 104L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -69,6 +69,7 @@ object lore_auth_identity_event_data_t {
         lore_string_t.LAYOUT.withName("authorized_domains"),
         ValueLayout.JAVA_LONG.withName("expires"),
         lore_string_t.LAYOUT.withName("token"),
+        lore_string_t.LAYOUT.withName("claims"),
     ).withName("lore_auth_identity_event_data_t") as StructLayout
 
     /**
@@ -115,6 +116,13 @@ object lore_auth_identity_event_data_t {
     const val OFFSET_token: Long = 72L
     fun token(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_token, 16L)
+
+    /**
+     * The token's claims as a JSON object (only populated when requested)
+     */
+    const val OFFSET_claims: Long = 88L
+    fun claims(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_claims, 16L)
 }
 
 /**
@@ -151,7 +159,8 @@ object lore_auth_local_user_info_args_t {
         lore_string_array_t.LAYOUT.withName("user_ids"),
         ValueLayout.JAVA_BYTE.withName("with_identity_token"),
         ValueLayout.JAVA_BYTE.withName("with_access_token"),
-        MemoryLayout.paddingLayout(6),
+        ValueLayout.JAVA_BYTE.withName("with_claims"),
+        MemoryLayout.paddingLayout(5),
     ).withName("lore_auth_local_user_info_args_t") as StructLayout
 
     /**
@@ -187,6 +196,17 @@ object lore_auth_local_user_info_args_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_with_access_token)
     fun with_access_token(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_with_access_token, value)
+    }
+
+    /**
+     * Emit the claims of the repository's authorization (access) token.
+     * Requires running inside a repository
+     */
+    const val OFFSET_with_claims: Long = 34L
+    fun with_claims(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_with_claims)
+    fun with_claims(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_with_claims, value)
     }
 }
 
@@ -650,14 +670,17 @@ object lore_branch_archive_args_t {
 }
 
 /**
- * Event data reported when a branch is archived.
+ * Event data reported when a branch is archived, or on a dry run would be.
  */
 object lore_branch_archive_event_data_t {
-    const val SIZE: Long = 16L
+    const val SIZE: Long = 24L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         lore_string_t.LAYOUT.withName("name"),
+        ValueLayout.JAVA_BYTE.withName("local"),
+        ValueLayout.JAVA_BYTE.withName("remote"),
+        MemoryLayout.paddingLayout(6),
     ).withName("lore_branch_archive_event_data_t") as StructLayout
 
     /**
@@ -666,19 +689,41 @@ object lore_branch_archive_event_data_t {
     const val OFFSET_name: Long = 0L
     fun name(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * Set when the archive changes the branch's names in the local store.
+     */
+    const val OFFSET_local: Long = 16L
+    fun local(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_local)
+    fun local(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_local, value)
+    }
+
+    /**
+     * Set when the remote accepted the archive of the branch, or on a dry run holds the branch
+     * live.
+     */
+    const val OFFSET_remote: Long = 17L
+    fun remote(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote)
+    fun remote(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote, value)
+    }
 }
 
 /**
  * Arguments for creating a new branch with the given name and category.
  */
 object lore_branch_create_args_t {
-    const val SIZE: Long = 48L
+    const val SIZE: Long = 64L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         lore_string_t.LAYOUT.withName("branch"),
         lore_string_t.LAYOUT.withName("category"),
         lore_string_t.LAYOUT.withName("id"),
+        lore_string_t.LAYOUT.withName("scope"),
     ).withName("lore_branch_create_args_t") as StructLayout
 
     /**
@@ -701,6 +746,14 @@ object lore_branch_create_args_t {
     const val OFFSET_id: Long = 32L
     fun id(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_id, 16L)
+
+    /**
+     * Optional scope to create the branch in, by ID or by name; empty for the scope the branch
+     * inherits from its parent, or keeps where the create restores it
+     */
+    const val OFFSET_scope: Long = 48L
+    fun scope(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_scope, 16L)
 }
 
 /**
@@ -746,7 +799,7 @@ object lore_branch_create_event_data_t {
  * Arguments for diffing two branches, reporting changed and conflicting files.
  */
 object lore_branch_diff_args_t {
-    const val SIZE: Long = 56L
+    const val SIZE: Long = 64L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -754,7 +807,12 @@ object lore_branch_diff_args_t {
         lore_string_t.LAYOUT.withName("target"),
         lore_string_t.LAYOUT.withName("path"),
         ValueLayout.JAVA_BYTE.withName("auto_resolve"),
-        MemoryLayout.paddingLayout(7),
+        ValueLayout.JAVA_BYTE.withName("file_diff"),
+        MemoryLayout.paddingLayout(2),
+        ValueLayout.JAVA_INT.withName("context_lines"),
+        ValueLayout.JAVA_BYTE.withName("ignore_whitespace_eol"),
+        ValueLayout.JAVA_BYTE.withName("ignore_whitespace_inline"),
+        MemoryLayout.paddingLayout(6),
     ).withName("lore_branch_diff_args_t") as StructLayout
 
     /**
@@ -786,6 +844,46 @@ object lore_branch_diff_args_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_auto_resolve)
     fun auto_resolve(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_auto_resolve, value)
+    }
+
+    /**
+     * Send each listed file's patch, where it has one, after the file's event
+     */
+    const val OFFSET_file_diff: Long = 49L
+    fun file_diff(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_file_diff)
+    fun file_diff(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_file_diff, value)
+    }
+
+    /**
+     * Number of unchanged context lines per unified-diff hunk
+     */
+    const val OFFSET_context_lines: Long = 52L
+    fun context_lines(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_context_lines)
+    fun context_lines(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_context_lines, value)
+    }
+
+    /**
+     * Treat lines that differ only in trailing whitespace as equal
+     */
+    const val OFFSET_ignore_whitespace_eol: Long = 56L
+    fun ignore_whitespace_eol(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_eol)
+    fun ignore_whitespace_eol(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_eol, value)
+    }
+
+    /**
+     * Collapse runs of internal whitespace to a single space for comparison
+     */
+    const val OFFSET_ignore_whitespace_inline: Long = 57L
+    fun ignore_whitespace_inline(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_inline)
+    fun ignore_whitespace_inline(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_inline, value)
     }
 }
 
@@ -1169,7 +1267,7 @@ object lore_branch_info_event_data_t {
         struct.asSlice(OFFSET_creator, 16L)
 
     /**
-     * Creation time of the branch as a timestamp.
+     * Branch creation time in milliseconds since the Unix epoch, or zero if unavailable.
      */
     const val OFFSET_created: Long = 176L
     fun created(struct: MemorySegment): Long =
@@ -1255,7 +1353,7 @@ object lore_branch_latest_list_entry_event_data_t {
 }
 
 /**
- * Arguments for listing all branches in the repository.
+ * Arguments for listing the branches of the repository.
  */
 object lore_branch_list_args_t {
     const val SIZE: Long = 1L
@@ -1407,7 +1505,7 @@ object lore_branch_list_entry_event_data_t {
         struct.asSlice(OFFSET_creator, 16L)
 
     /**
-     * Creation time of the branch as a timestamp.
+     * Branch creation time in milliseconds since the Unix epoch, or zero if unavailable.
      */
     const val OFFSET_created: Long = 120L
     fun created(struct: MemorySegment): Long =
@@ -1534,6 +1632,25 @@ object lore_branch_merge_conflict_file_event_data_t {
     const val OFFSET_path: Long = 0L
     fun path(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_path, 16L)
+}
+
+/**
+ * Arguments for listing the conflicts an open merge holds.
+ */
+object lore_branch_merge_conflicts_list_args_t {
+    const val SIZE: Long = 4L
+    const val ALIGNMENT: Long = 4L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_INT.withName("_unused"),
+    ).withName("lore_branch_merge_conflicts_list_args_t") as StructLayout
+
+    const val OFFSET__unused: Long = 0L
+    fun _unused(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET__unused)
+    fun _unused(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET__unused, value)
+    }
 }
 
 /**
@@ -1869,6 +1986,80 @@ object lore_branch_merge_into_sync_end_event_data_t {
         struct.get(ValueLayout.JAVA_LONG, OFFSET_count)
     fun count(struct: MemorySegment, value: Long) {
         struct.set(ValueLayout.JAVA_LONG, OFFSET_count, value)
+    }
+}
+
+/**
+ * Data for the event sent when a link row diverges across a merge.
+ */
+object lore_branch_merge_link_pin_conflict_event_data_t {
+    const val SIZE: Long = 208L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("link_path"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_link_pin_side_data_t.LAYOUT.withName("mine"),
+        lore_link_pin_side_data_t.LAYOUT.withName("theirs"),
+    ).withName("lore_branch_merge_link_pin_conflict_event_data_t") as StructLayout
+
+    /**
+     * The mount path of the divergent link.
+     */
+    const val OFFSET_link_path: Long = 0L
+    fun link_path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_link_path, 16L)
+
+    /**
+     * The repository both sides point at.
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * The row this branch holds.
+     */
+    const val OFFSET_mine: Long = 32L
+    fun mine(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_mine, 88L)
+
+    /**
+     * The row the merged branch holds.
+     */
+    const val OFFSET_theirs: Long = 120L
+    fun theirs(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_theirs, 88L)
+}
+
+/**
+ * Data for the event sent when a divergent link row is settled.
+ */
+object lore_branch_merge_link_pin_resolved_event_data_t {
+    const val SIZE: Long = 24L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("link_path"),
+        ValueLayout.JAVA_INT.withName("resolution"),
+        MemoryLayout.paddingLayout(4),
+    ).withName("lore_branch_merge_link_pin_resolved_event_data_t") as StructLayout
+
+    /**
+     * The mount path of the settled link.
+     */
+    const val OFFSET_link_path: Long = 0L
+    fun link_path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_link_path, 16L)
+
+    /**
+     * The side the row was settled to.
+     */
+    const val OFFSET_resolution: Long = 16L
+    fun resolution(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_resolution)
+    fun resolution(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_resolution, value)
     }
 }
 
@@ -2343,7 +2534,9 @@ object lore_branch_metadata_set_args_t {
         struct.asSlice(OFFSET_keys, 16L)
 
     /**
-     * Values to set, one per key (decoded per the matching `formats` entry)
+     * Values to set, one per key (decoded per the matching `formats` entry). A value with the format
+     * `LORE_METADATA_TYPE_BINARY` is the UTF-8 path of a file: Lore stores the file's content and
+     * records its address as a `LORE_METADATA_TYPE_ADDRESS` value
      */
     const val OFFSET_values: Long = 32L
     fun values(struct: MemorySegment): MemorySegment =
@@ -3259,6 +3452,55 @@ object lore_branch_reset_event_data_t {
 }
 
 /**
+ * Event data reported with the scope of a branch.
+ */
+object lore_branch_scope_event_data_t {
+    const val SIZE: Long = 56L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_context_t.LAYOUT.withName("scope"),
+        lore_string_t.LAYOUT.withName("name"),
+        ValueLayout.JAVA_BYTE.withName("inherited"),
+        MemoryLayout.paddingLayout(7),
+    ).withName("lore_branch_scope_event_data_t") as StructLayout
+
+    /**
+     * Branch identifier.
+     */
+    const val OFFSET_branch: Long = 0L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * Identifier of the branch's scope.
+     */
+    const val OFFSET_scope: Long = 16L
+    fun scope(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_scope, 16L)
+
+    /**
+     * Name of the scope: `default` for the default scope, and otherwise the name the remote
+     * answered, empty where the name is unknown, as offline, or the scope is archived.
+     */
+    const val OFFSET_name: Long = 32L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * Set where the branch isn't on the remote yet and the scope is the one it inherits from its
+     * parent branch.
+     */
+    const val OFFSET_inherited: Long = 48L
+    fun inherited(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_inherited)
+    fun inherited(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_inherited, value)
+    }
+}
+
+/**
  * Arguments for switching the working directory to a different branch or revision.
  */
 object lore_branch_switch_args_t {
@@ -3454,8 +3696,8 @@ object lore_branch_unprotect_event_data_t {
  * A null pointer or zero length means no buffer is supplied, which is what a zero-initialized
  * value says, as does a length no allocation can have.
  * 
- * The memory must stay valid, and reach nobody else, until the call it is passed to completes: a
- * synchronous call returns, and an asynchronous one delivers `END`. The buffers supplied by the
+ * The memory must stay valid, and reach nobody else, until the call it is passed to delivers
+ * `COMPLETE`, for a cancelled call as for any other. The buffers supplied by the
  * items of one call must not overlap: the items run alongside each other, so two covering the same
  * byte would write it at once.
  */
@@ -3976,7 +4218,7 @@ object lore_complete_event_data_t {
     ).withName("lore_complete_event_data_t") as StructLayout
 
     /**
-     * The completion status code of the operation.
+     * `0` on success, or the failure's `lore_error_code_t` value.
      */
     const val OFFSET_status: Long = 0L
     fun status(struct: MemorySegment): Int =
@@ -4150,7 +4392,8 @@ object lore_error_detail_t {
     ).withName("lore_error_detail_t") as StructLayout
 
     /**
-     * The error's error code. `0` on success; `-1` for an internal error.
+     * The error's code, a `lore_error_code_t` value: `0` on success, `-1` for an internal
+     * error.
      */
     const val OFFSET_error_code: Long = 0L
     fun error_code(struct: MemorySegment): Int =
@@ -4174,37 +4417,6 @@ object lore_error_detail_t {
     const val OFFSET_trace_locations: Long = 24L
     fun trace_locations(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_trace_locations, 16L)
-}
-
-/**
- * Data for an error event.
- */
-object lore_error_event_data_t {
-    const val SIZE: Long = 24L
-    const val ALIGNMENT: Long = 8L
-
-    val LAYOUT: StructLayout = MemoryLayout.structLayout(
-        ValueLayout.JAVA_INT.withName("error_type"),
-        MemoryLayout.paddingLayout(4),
-        lore_string_t.LAYOUT.withName("error_inner"),
-    ).withName("lore_error_event_data_t") as StructLayout
-
-    /**
-     * The error code, matching one of the error codes.
-     */
-    const val OFFSET_error_type: Long = 0L
-    fun error_type(struct: MemorySegment): Int =
-        struct.get(ValueLayout.JAVA_INT, OFFSET_error_type)
-    fun error_type(struct: MemorySegment, value: Int) {
-        struct.set(ValueLayout.JAVA_INT, OFFSET_error_type, value)
-    }
-
-    /**
-     * The underlying error message.
-     */
-    const val OFFSET_error_inner: Long = 8L
-    fun error_inner(struct: MemorySegment): MemorySegment =
-        struct.asSlice(OFFSET_error_inner, 16L)
 }
 
 /**
@@ -4257,259 +4469,275 @@ object lore_event_callback_config_t {
 }
 
 object lore_event_t {
-    const val SIZE: Long = 280L
+    const val SIZE: Long = 304L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         ValueLayout.JAVA_INT.withName("tag"),
         MemoryLayout.paddingLayout(4),
         MemoryLayout.unionLayout(
-        MemoryLayout.structLayout(lore_progress_event_data_t.LAYOUT.withName("progress"), MemoryLayout.paddingLayout(268)).withName("progress"),
-        MemoryLayout.structLayout(lore_error_event_data_t.LAYOUT.withName("error"), MemoryLayout.paddingLayout(248)).withName("error"),
-        MemoryLayout.structLayout(lore_complete_event_data_t.LAYOUT.withName("complete"), MemoryLayout.paddingLayout(224)).withName("complete"),
-        MemoryLayout.structLayout(lore_metadata_event_data_t.LAYOUT.withName("metadata"), MemoryLayout.paddingLayout(200)).withName("metadata"),
-        MemoryLayout.structLayout(lore_log_event_data_t.LAYOUT.withName("log"), MemoryLayout.paddingLayout(224)).withName("log"),
-        MemoryLayout.structLayout(lore_end_event_data_t.LAYOUT.withName("end"), MemoryLayout.paddingLayout(268)).withName("end"),
-        MemoryLayout.structLayout(lore_maintenance_event_data_t.LAYOUT.withName("maintenance"), MemoryLayout.paddingLayout(256)).withName("maintenance"),
-        MemoryLayout.structLayout(lore_auth_url_event_data_t.LAYOUT.withName("auth_url"), MemoryLayout.paddingLayout(240)).withName("auth_url"),
-        MemoryLayout.structLayout(lore_auth_user_info_event_data_t.LAYOUT.withName("auth_user_info"), MemoryLayout.paddingLayout(240)).withName("auth_user_info"),
-        MemoryLayout.structLayout(lore_auth_user_token_event_data_t.LAYOUT.withName("auth_user_token"), MemoryLayout.paddingLayout(176)).withName("auth_user_token"),
-        MemoryLayout.structLayout(lore_auth_identity_event_data_t.LAYOUT.withName("auth_identity"), MemoryLayout.paddingLayout(184)).withName("auth_identity"),
-        MemoryLayout.structLayout(lore_branch_create_event_data_t.LAYOUT.withName("branch_create"), MemoryLayout.paddingLayout(216)).withName("branch_create"),
-        MemoryLayout.structLayout(lore_branch_multiple_instance_event_data_t.LAYOUT.withName("branch_multiple_instance"), MemoryLayout.paddingLayout(224)).withName("branch_multiple_instance"),
-        MemoryLayout.structLayout(lore_branch_archive_event_data_t.LAYOUT.withName("branch_archive"), MemoryLayout.paddingLayout(256)).withName("branch_archive"),
-        MemoryLayout.structLayout(lore_branch_list_begin_event_data_t.LAYOUT.withName("branch_list_begin"), MemoryLayout.paddingLayout(268)).withName("branch_list_begin"),
-        MemoryLayout.structLayout(lore_branch_list_entry_event_data_t.LAYOUT.withName("branch_list_entry"), MemoryLayout.paddingLayout(136)).withName("branch_list_entry"),
-        MemoryLayout.structLayout(lore_branch_list_end_event_data_t.LAYOUT.withName("branch_list_end"), MemoryLayout.paddingLayout(256)).withName("branch_list_end"),
-        MemoryLayout.structLayout(lore_branch_merge_abort_begin_event_data_t.LAYOUT.withName("branch_merge_abort_begin"), MemoryLayout.paddingLayout(208)).withName("branch_merge_abort_begin"),
-        MemoryLayout.structLayout(lore_branch_merge_abort_end_event_data_t.LAYOUT.withName("branch_merge_abort_end"), MemoryLayout.paddingLayout(268)).withName("branch_merge_abort_end"),
-        MemoryLayout.structLayout(lore_branch_info_event_data_t.LAYOUT.withName("branch_info"), MemoryLayout.paddingLayout(64)).withName("branch_info"),
-        MemoryLayout.structLayout(lore_branch_diff_begin_event_data_t.LAYOUT.withName("branch_diff_begin"), MemoryLayout.paddingLayout(112)).withName("branch_diff_begin"),
-        MemoryLayout.structLayout(lore_branch_diff_change_begin_event_data_t.LAYOUT.withName("branch_diff_change_begin"), MemoryLayout.paddingLayout(264)).withName("branch_diff_change_begin"),
-        MemoryLayout.structLayout(lore_branch_diff_change_event_data_t.LAYOUT.withName("branch_diff_change"), MemoryLayout.paddingLayout(224)).withName("branch_diff_change"),
-        MemoryLayout.structLayout(lore_branch_diff_change_end_event_data_t.LAYOUT.withName("branch_diff_change_end"), MemoryLayout.paddingLayout(268)).withName("branch_diff_change_end"),
-        MemoryLayout.structLayout(lore_branch_diff_conflict_begin_event_data_t.LAYOUT.withName("branch_diff_conflict_begin"), MemoryLayout.paddingLayout(264)).withName("branch_diff_conflict_begin"),
-        MemoryLayout.structLayout(lore_branch_diff_conflict_event_data_t.LAYOUT.withName("branch_diff_conflict"), MemoryLayout.paddingLayout(176)).withName("branch_diff_conflict"),
-        MemoryLayout.structLayout(lore_branch_diff_conflict_end_event_data_t.LAYOUT.withName("branch_diff_conflict_end"), MemoryLayout.paddingLayout(268)).withName("branch_diff_conflict_end"),
-        MemoryLayout.structLayout(lore_branch_diff_end_event_data_t.LAYOUT.withName("branch_diff_end"), MemoryLayout.paddingLayout(268)).withName("branch_diff_end"),
-        MemoryLayout.structLayout(lore_branch_latest_list_entry_event_data_t.LAYOUT.withName("branch_latest_list_entry"), MemoryLayout.paddingLayout(224)).withName("branch_latest_list_entry"),
-        MemoryLayout.structLayout(lore_branch_merge_conflict_file_event_data_t.LAYOUT.withName("branch_merge_conflict_file"), MemoryLayout.paddingLayout(256)).withName("branch_merge_conflict_file"),
-        MemoryLayout.structLayout(lore_branch_merge_link_skipped_event_data_t.LAYOUT.withName("branch_merge_link_skipped"), MemoryLayout.paddingLayout(232)).withName("branch_merge_link_skipped"),
-        MemoryLayout.structLayout(lore_branch_merge_unresolve_file_event_data_t.LAYOUT.withName("branch_merge_unresolve_file"), MemoryLayout.paddingLayout(256)).withName("branch_merge_unresolve_file"),
-        MemoryLayout.structLayout(lore_branch_merge_unresolve_revision_event_data_t.LAYOUT.withName("branch_merge_unresolve_revision"), MemoryLayout.paddingLayout(224)).withName("branch_merge_unresolve_revision"),
-        MemoryLayout.structLayout(lore_branch_merge_into_file_begin_event_data_t.LAYOUT.withName("branch_merge_into_file_begin"), MemoryLayout.paddingLayout(264)).withName("branch_merge_into_file_begin"),
-        MemoryLayout.structLayout(lore_branch_merge_into_file_event_data_t.LAYOUT.withName("branch_merge_into_file"), MemoryLayout.paddingLayout(232)).withName("branch_merge_into_file"),
-        MemoryLayout.structLayout(lore_branch_merge_into_file_end_event_data_t.LAYOUT.withName("branch_merge_into_file_end"), MemoryLayout.paddingLayout(264)).withName("branch_merge_into_file_end"),
-        MemoryLayout.structLayout(lore_branch_merge_into_fragment_begin_event_data_t.LAYOUT.withName("branch_merge_into_fragment_begin"), MemoryLayout.paddingLayout(264)).withName("branch_merge_into_fragment_begin"),
-        MemoryLayout.structLayout(lore_branch_merge_into_fragment_progress_event_data_t.LAYOUT.withName("branch_merge_into_fragment_progress"), MemoryLayout.paddingLayout(256)).withName("branch_merge_into_fragment_progress"),
-        MemoryLayout.structLayout(lore_branch_merge_into_fragment_end_event_data_t.LAYOUT.withName("branch_merge_into_fragment_end"), MemoryLayout.paddingLayout(264)).withName("branch_merge_into_fragment_end"),
-        MemoryLayout.structLayout(lore_branch_merge_into_revision_event_data_t.LAYOUT.withName("branch_merge_into_revision"), MemoryLayout.paddingLayout(232)).withName("branch_merge_into_revision"),
-        MemoryLayout.structLayout(lore_branch_merge_into_sync_begin_event_data_t.LAYOUT.withName("branch_merge_into_sync_begin"), MemoryLayout.paddingLayout(264)).withName("branch_merge_into_sync_begin"),
-        MemoryLayout.structLayout(lore_branch_merge_into_sync_end_event_data_t.LAYOUT.withName("branch_merge_into_sync_end"), MemoryLayout.paddingLayout(264)).withName("branch_merge_into_sync_end"),
-        MemoryLayout.structLayout(lore_branch_merge_resolve_file_event_data_t.LAYOUT.withName("branch_merge_resolve_file"), MemoryLayout.paddingLayout(256)).withName("branch_merge_resolve_file"),
-        MemoryLayout.structLayout(lore_branch_merge_resolve_revision_event_data_t.LAYOUT.withName("branch_merge_resolve_revision"), MemoryLayout.paddingLayout(224)).withName("branch_merge_resolve_revision"),
-        MemoryLayout.structLayout(lore_branch_merge_start_begin_event_data_t.LAYOUT.withName("branch_merge_start_begin"), MemoryLayout.paddingLayout(216)).withName("branch_merge_start_begin"),
-        MemoryLayout.structLayout(lore_branch_merge_start_end_event_data_t.LAYOUT.withName("branch_merge_start_end"), MemoryLayout.paddingLayout(160)).withName("branch_merge_start_end"),
-        MemoryLayout.structLayout(lore_cherry_pick_start_begin_event_data_t.LAYOUT.withName("cherry_pick_start_begin"), MemoryLayout.paddingLayout(216)).withName("cherry_pick_start_begin"),
-        MemoryLayout.structLayout(lore_cherry_pick_start_end_event_data_t.LAYOUT.withName("cherry_pick_start_end"), MemoryLayout.paddingLayout(160)).withName("cherry_pick_start_end"),
-        MemoryLayout.structLayout(lore_cherry_pick_abort_begin_event_data_t.LAYOUT.withName("cherry_pick_abort_begin"), MemoryLayout.paddingLayout(208)).withName("cherry_pick_abort_begin"),
-        MemoryLayout.structLayout(lore_cherry_pick_abort_end_event_data_t.LAYOUT.withName("cherry_pick_abort_end"), MemoryLayout.paddingLayout(268)).withName("cherry_pick_abort_end"),
-        MemoryLayout.structLayout(lore_cherry_pick_conflict_file_event_data_t.LAYOUT.withName("cherry_pick_conflict_file"), MemoryLayout.paddingLayout(256)).withName("cherry_pick_conflict_file"),
-        MemoryLayout.structLayout(lore_cherry_pick_unresolve_file_event_data_t.LAYOUT.withName("cherry_pick_unresolve_file"), MemoryLayout.paddingLayout(256)).withName("cherry_pick_unresolve_file"),
-        MemoryLayout.structLayout(lore_cherry_pick_unresolve_revision_event_data_t.LAYOUT.withName("cherry_pick_unresolve_revision"), MemoryLayout.paddingLayout(224)).withName("cherry_pick_unresolve_revision"),
-        MemoryLayout.structLayout(lore_cherry_pick_resolve_file_event_data_t.LAYOUT.withName("cherry_pick_resolve_file"), MemoryLayout.paddingLayout(256)).withName("cherry_pick_resolve_file"),
-        MemoryLayout.structLayout(lore_cherry_pick_resolve_revision_event_data_t.LAYOUT.withName("cherry_pick_resolve_revision"), MemoryLayout.paddingLayout(224)).withName("cherry_pick_resolve_revision"),
-        MemoryLayout.structLayout(lore_revert_start_begin_event_data_t.LAYOUT.withName("revert_start_begin"), MemoryLayout.paddingLayout(216)).withName("revert_start_begin"),
-        MemoryLayout.structLayout(lore_revert_start_end_event_data_t.LAYOUT.withName("revert_start_end"), MemoryLayout.paddingLayout(160)).withName("revert_start_end"),
-        MemoryLayout.structLayout(lore_revert_abort_begin_event_data_t.LAYOUT.withName("revert_abort_begin"), MemoryLayout.paddingLayout(208)).withName("revert_abort_begin"),
-        MemoryLayout.structLayout(lore_revert_abort_end_event_data_t.LAYOUT.withName("revert_abort_end"), MemoryLayout.paddingLayout(268)).withName("revert_abort_end"),
-        MemoryLayout.structLayout(lore_revert_resolve_file_event_data_t.LAYOUT.withName("revert_resolve_file"), MemoryLayout.paddingLayout(256)).withName("revert_resolve_file"),
-        MemoryLayout.structLayout(lore_revert_resolve_revision_event_data_t.LAYOUT.withName("revert_resolve_revision"), MemoryLayout.paddingLayout(224)).withName("revert_resolve_revision"),
-        MemoryLayout.structLayout(lore_revert_conflict_file_event_data_t.LAYOUT.withName("revert_conflict_file"), MemoryLayout.paddingLayout(256)).withName("revert_conflict_file"),
-        MemoryLayout.structLayout(lore_revert_unresolve_file_event_data_t.LAYOUT.withName("revert_unresolve_file"), MemoryLayout.paddingLayout(256)).withName("revert_unresolve_file"),
-        MemoryLayout.structLayout(lore_revert_unresolve_revision_event_data_t.LAYOUT.withName("revert_unresolve_revision"), MemoryLayout.paddingLayout(224)).withName("revert_unresolve_revision"),
-        MemoryLayout.structLayout(lore_branch_protect_event_data_t.LAYOUT.withName("branch_protect"), MemoryLayout.paddingLayout(256)).withName("branch_protect"),
-        MemoryLayout.structLayout(lore_branch_push_event_data_t.LAYOUT.withName("branch_push"), MemoryLayout.paddingLayout(120)).withName("branch_push"),
-        MemoryLayout.structLayout(lore_branch_push_revision_update_begin_event_data_t.LAYOUT.withName("branch_push_revision_update_begin"), MemoryLayout.paddingLayout(144)).withName("branch_push_revision_update_begin"),
-        MemoryLayout.structLayout(lore_branch_push_revision_update_end_event_data_t.LAYOUT.withName("branch_push_revision_update_end"), MemoryLayout.paddingLayout(208)).withName("branch_push_revision_update_end"),
-        MemoryLayout.structLayout(lore_branch_push_fragment_begin_event_data_t.LAYOUT.withName("branch_push_fragment_begin"), MemoryLayout.paddingLayout(224)).withName("branch_push_fragment_begin"),
-        MemoryLayout.structLayout(lore_branch_push_fragment_progress_event_data_t.LAYOUT.withName("branch_push_fragment_progress"), MemoryLayout.paddingLayout(208)).withName("branch_push_fragment_progress"),
-        MemoryLayout.structLayout(lore_branch_push_fragment_end_event_data_t.LAYOUT.withName("branch_push_fragment_end"), MemoryLayout.paddingLayout(224)).withName("branch_push_fragment_end"),
-        MemoryLayout.structLayout(lore_branch_push_branch_create_begin_event_data_t.LAYOUT.withName("branch_push_branch_create_begin"), MemoryLayout.paddingLayout(208)).withName("branch_push_branch_create_begin"),
-        MemoryLayout.structLayout(lore_branch_push_branch_create_end_event_data_t.LAYOUT.withName("branch_push_branch_create_end"), MemoryLayout.paddingLayout(208)).withName("branch_push_branch_create_end"),
-        MemoryLayout.structLayout(lore_branch_push_revision_push_begin_event_data_t.LAYOUT.withName("branch_push_revision_push_begin"), MemoryLayout.paddingLayout(176)).withName("branch_push_revision_push_begin"),
-        MemoryLayout.structLayout(lore_branch_push_revision_push_update_event_data_t.LAYOUT.withName("branch_push_revision_push_update"), MemoryLayout.paddingLayout(168)).withName("branch_push_revision_push_update"),
-        MemoryLayout.structLayout(lore_branch_push_revision_push_end_event_data_t.LAYOUT.withName("branch_push_revision_push_end"), MemoryLayout.paddingLayout(144)).withName("branch_push_revision_push_end"),
-        MemoryLayout.structLayout(lore_branch_reset_event_data_t.LAYOUT.withName("branch_reset"), MemoryLayout.paddingLayout(208)).withName("branch_reset"),
-        MemoryLayout.structLayout(lore_branch_switch_begin_event_data_t.LAYOUT.withName("branch_switch_begin"), MemoryLayout.paddingLayout(136)).withName("branch_switch_begin"),
-        MemoryLayout.structLayout(lore_branch_switch_end_event_data_t.LAYOUT.withName("branch_switch_end"), MemoryLayout.paddingLayout(136)).withName("branch_switch_end"),
-        MemoryLayout.structLayout(lore_branch_unprotect_event_data_t.LAYOUT.withName("branch_unprotect"), MemoryLayout.paddingLayout(256)).withName("branch_unprotect"),
-        MemoryLayout.structLayout(lore_file_info_event_data_t.LAYOUT.withName("file_info"), MemoryLayout.paddingLayout(144)).withName("file_info"),
-        MemoryLayout.structLayout(lore_file_diff_event_data_t.LAYOUT.withName("file_diff"), MemoryLayout.paddingLayout(232)).withName("file_diff"),
-        MemoryLayout.structLayout(lore_file_hash_event_data_t.LAYOUT.withName("file_hash"), MemoryLayout.paddingLayout(216)).withName("file_hash"),
-        MemoryLayout.structLayout(lore_file_history_event_data_t.LAYOUT.withName("file_history"), MemoryLayout.paddingLayout(56)).withName("file_history"),
-        MemoryLayout.structLayout(lore_file_write_event_data_t.LAYOUT.withName("file_write"), MemoryLayout.paddingLayout(256)).withName("file_write"),
-        MemoryLayout.structLayout(lore_file_obliterate_event_data_t.LAYOUT.withName("file_obliterate"), MemoryLayout.paddingLayout(208)).withName("file_obliterate"),
-        MemoryLayout.structLayout(lore_file_dump_event_data_t.LAYOUT.withName("file_dump"), MemoryLayout.paddingLayout(200)).withName("file_dump"),
-        MemoryLayout.structLayout(lore_file_dependency_add_begin_event_data_t.LAYOUT.withName("file_dependency_add_begin"), MemoryLayout.paddingLayout(256)).withName("file_dependency_add_begin"),
-        MemoryLayout.structLayout(lore_file_dependency_add_entry_event_data_t.LAYOUT.withName("file_dependency_add_entry"), MemoryLayout.paddingLayout(224)).withName("file_dependency_add_entry"),
-        MemoryLayout.structLayout(lore_file_dependency_add_end_event_data_t.LAYOUT.withName("file_dependency_add_end"), MemoryLayout.paddingLayout(264)).withName("file_dependency_add_end"),
-        MemoryLayout.structLayout(lore_file_dependency_remove_begin_event_data_t.LAYOUT.withName("file_dependency_remove_begin"), MemoryLayout.paddingLayout(256)).withName("file_dependency_remove_begin"),
-        MemoryLayout.structLayout(lore_file_dependency_remove_entry_event_data_t.LAYOUT.withName("file_dependency_remove_entry"), MemoryLayout.paddingLayout(224)).withName("file_dependency_remove_entry"),
-        MemoryLayout.structLayout(lore_file_dependency_remove_end_event_data_t.LAYOUT.withName("file_dependency_remove_end"), MemoryLayout.paddingLayout(264)).withName("file_dependency_remove_end"),
-        MemoryLayout.structLayout(lore_file_dependency_list_begin_event_data_t.LAYOUT.withName("file_dependency_list_begin"), MemoryLayout.paddingLayout(264)).withName("file_dependency_list_begin"),
-        MemoryLayout.structLayout(lore_file_dependency_list_file_event_data_t.LAYOUT.withName("file_dependency_list_file"), MemoryLayout.paddingLayout(248)).withName("file_dependency_list_file"),
-        MemoryLayout.structLayout(lore_file_dependency_list_entry_event_data_t.LAYOUT.withName("file_dependency_list_entry"), MemoryLayout.paddingLayout(232)).withName("file_dependency_list_entry"),
-        MemoryLayout.structLayout(lore_file_dependency_list_file_end_event_data_t.LAYOUT.withName("file_dependency_list_file_end"), MemoryLayout.paddingLayout(256)).withName("file_dependency_list_file_end"),
-        MemoryLayout.structLayout(lore_file_dependency_list_end_event_data_t.LAYOUT.withName("file_dependency_list_end"), MemoryLayout.paddingLayout(264)).withName("file_dependency_list_end"),
-        MemoryLayout.structLayout(lore_file_reset_begin_event_data_t.LAYOUT.withName("file_reset_begin"), MemoryLayout.paddingLayout(264)).withName("file_reset_begin"),
-        MemoryLayout.structLayout(lore_file_reset_progress_event_data_t.LAYOUT.withName("file_reset_progress"), MemoryLayout.paddingLayout(240)).withName("file_reset_progress"),
-        MemoryLayout.structLayout(lore_file_reset_end_event_data_t.LAYOUT.withName("file_reset_end"), MemoryLayout.paddingLayout(240)).withName("file_reset_end"),
-        MemoryLayout.structLayout(lore_file_reset_file_event_data_t.LAYOUT.withName("file_reset_file"), MemoryLayout.paddingLayout(232)).withName("file_reset_file"),
-        MemoryLayout.structLayout(lore_filter_exclude_event_data_t.LAYOUT.withName("filter_exclude"), MemoryLayout.paddingLayout(248)).withName("filter_exclude"),
-        MemoryLayout.structLayout(lore_file_stage_begin_event_data_t.LAYOUT.withName("file_stage_begin"), MemoryLayout.paddingLayout(264)).withName("file_stage_begin"),
-        MemoryLayout.structLayout(lore_file_stage_progress_event_data_t.LAYOUT.withName("file_stage_progress"), MemoryLayout.paddingLayout(200)).withName("file_stage_progress"),
-        MemoryLayout.structLayout(lore_file_stage_end_event_data_t.LAYOUT.withName("file_stage_end"), MemoryLayout.paddingLayout(200)).withName("file_stage_end"),
-        MemoryLayout.structLayout(lore_file_stage_revision_event_data_t.LAYOUT.withName("file_stage_revision"), MemoryLayout.paddingLayout(224)).withName("file_stage_revision"),
-        MemoryLayout.structLayout(lore_file_stage_file_event_data_t.LAYOUT.withName("file_stage_file"), MemoryLayout.paddingLayout(232)).withName("file_stage_file"),
-        MemoryLayout.structLayout(lore_file_unstage_begin_event_data_t.LAYOUT.withName("file_unstage_begin"), MemoryLayout.paddingLayout(264)).withName("file_unstage_begin"),
-        MemoryLayout.structLayout(lore_file_unstage_progress_event_data_t.LAYOUT.withName("file_unstage_progress"), MemoryLayout.paddingLayout(232)).withName("file_unstage_progress"),
-        MemoryLayout.structLayout(lore_file_unstage_end_event_data_t.LAYOUT.withName("file_unstage_end"), MemoryLayout.paddingLayout(232)).withName("file_unstage_end"),
-        MemoryLayout.structLayout(lore_file_unstage_revision_event_data_t.LAYOUT.withName("file_unstage_revision"), MemoryLayout.paddingLayout(224)).withName("file_unstage_revision"),
-        MemoryLayout.structLayout(lore_file_unstage_file_event_data_t.LAYOUT.withName("file_unstage_file"), MemoryLayout.paddingLayout(248)).withName("file_unstage_file"),
-        MemoryLayout.structLayout(lore_fragment_write_event_data_t.LAYOUT.withName("fragment_write"), MemoryLayout.paddingLayout(248)).withName("fragment_write"),
-        MemoryLayout.structLayout(lore_layer_add_event_data_t.LAYOUT.withName("layer_add"), MemoryLayout.paddingLayout(176)).withName("layer_add"),
-        MemoryLayout.structLayout(lore_layer_entry_event_data_t.LAYOUT.withName("layer_entry"), MemoryLayout.paddingLayout(176)).withName("layer_entry"),
-        MemoryLayout.structLayout(lore_layer_remove_event_data_t.LAYOUT.withName("layer_remove"), MemoryLayout.paddingLayout(160)).withName("layer_remove"),
-        MemoryLayout.structLayout(lore_layer_staged_entry_event_data_t.LAYOUT.withName("layer_staged_entry"), MemoryLayout.paddingLayout(232)).withName("layer_staged_entry"),
-        MemoryLayout.structLayout(lore_link_branch_create_event_data_t.LAYOUT.withName("link_branch_create"), MemoryLayout.paddingLayout(184)).withName("link_branch_create"),
-        MemoryLayout.structLayout(lore_link_change_event_data_t.LAYOUT.withName("link_change"), MemoryLayout.paddingLayout(184)).withName("link_change"),
-        MemoryLayout.structLayout(lore_link_entry_event_data_t.LAYOUT.withName("link_entry"), MemoryLayout.paddingLayout(152)).withName("link_entry"),
-        MemoryLayout.structLayout(lore_link_info_event_data_t.LAYOUT.withName("link_info"), MemoryLayout.paddingLayout(104)).withName("link_info"),
-        MemoryLayout.structLayout(lore_lock_file_acquire_begin_event_data_t.LAYOUT.withName("lock_file_acquire_begin"), MemoryLayout.paddingLayout(256)).withName("lock_file_acquire_begin"),
-        MemoryLayout.structLayout(lore_lock_file_acquire_event_data_t.LAYOUT.withName("lock_file_acquire"), MemoryLayout.paddingLayout(256)).withName("lock_file_acquire"),
-        MemoryLayout.structLayout(lore_lock_file_status_begin_event_data_t.LAYOUT.withName("lock_file_status_begin"), MemoryLayout.paddingLayout(264)).withName("lock_file_status_begin"),
-        MemoryLayout.structLayout(lore_lock_file_status_event_data_t.LAYOUT.withName("lock_file_status"), MemoryLayout.paddingLayout(232)).withName("lock_file_status"),
-        MemoryLayout.structLayout(lore_lock_file_query_begin_event_data_t.LAYOUT.withName("lock_file_query_begin"), MemoryLayout.paddingLayout(264)).withName("lock_file_query_begin"),
-        MemoryLayout.structLayout(lore_lock_file_query_event_data_t.LAYOUT.withName("lock_file_query"), MemoryLayout.paddingLayout(216)).withName("lock_file_query"),
-        MemoryLayout.structLayout(lore_lock_file_release_begin_event_data_t.LAYOUT.withName("lock_file_release_begin"), MemoryLayout.paddingLayout(256)).withName("lock_file_release_begin"),
-        MemoryLayout.structLayout(lore_lock_file_release_event_data_t.LAYOUT.withName("lock_file_release"), MemoryLayout.paddingLayout(256)).withName("lock_file_release"),
-        MemoryLayout.structLayout(lore_metadata_clear_file_event_data_t.LAYOUT.withName("metadata_clear_file"), MemoryLayout.paddingLayout(256)).withName("metadata_clear_file"),
-        MemoryLayout.structLayout(lore_metadata_clear_revision_event_data_t.LAYOUT.withName("metadata_clear_revision"), MemoryLayout.paddingLayout(240)).withName("metadata_clear_revision"),
-        MemoryLayout.structLayout(lore_path_ignore_event_data_t.LAYOUT.withName("path_ignore"), MemoryLayout.paddingLayout(256)).withName("path_ignore"),
-        MemoryLayout.structLayout(lore_repository_create_event_data_t.LAYOUT.withName("repository_create"), MemoryLayout.paddingLayout(224)).withName("repository_create"),
-        MemoryLayout.structLayout(lore_repository_clone_begin_event_data_t.LAYOUT.withName("repository_clone_begin"), MemoryLayout.paddingLayout(192)).withName("repository_clone_begin"),
-        MemoryLayout.structLayout(lore_repository_clone_progress_event_data_t.LAYOUT.withName("repository_clone_progress"), MemoryLayout.paddingLayout(200)).withName("repository_clone_progress"),
-        MemoryLayout.structLayout(lore_repository_clone_end_event_data_t.LAYOUT.withName("repository_clone_end"), MemoryLayout.paddingLayout(152)).withName("repository_clone_end"),
-        MemoryLayout.structLayout(lore_dependency_resolve_begin_event_data_t.LAYOUT.withName("dependency_resolve_begin"), MemoryLayout.paddingLayout(264)).withName("dependency_resolve_begin"),
-        MemoryLayout.structLayout(lore_dependency_resolve_item_event_data_t.LAYOUT.withName("dependency_resolve_item"), MemoryLayout.paddingLayout(224)).withName("dependency_resolve_item"),
-        MemoryLayout.structLayout(lore_dependency_resolve_end_event_data_t.LAYOUT.withName("dependency_resolve_end"), MemoryLayout.paddingLayout(264)).withName("dependency_resolve_end"),
-        MemoryLayout.structLayout(lore_repository_data_event_data_t.LAYOUT.withName("repository_data"), MemoryLayout.paddingLayout(136)).withName("repository_data"),
-        MemoryLayout.structLayout(lore_repository_config_get_event_data_t.LAYOUT.withName("repository_config_get"), MemoryLayout.paddingLayout(240)).withName("repository_config_get"),
-        MemoryLayout.structLayout(lore_repository_dump_begin_event_data_t.LAYOUT.withName("repository_dump_begin"), MemoryLayout.paddingLayout(224)).withName("repository_dump_begin"),
-        MemoryLayout.structLayout(lore_repository_dump_end_event_data_t.LAYOUT.withName("repository_dump_end"), MemoryLayout.paddingLayout(268)).withName("repository_dump_end"),
-        MemoryLayout.structLayout(lore_repository_list_entry_event_data_t.LAYOUT.withName("repository_list_entry"), MemoryLayout.paddingLayout(240)).withName("repository_list_entry"),
-        MemoryLayout.structLayout(lore_repository_instance_event_data_t.LAYOUT.withName("repository_instance"), MemoryLayout.paddingLayout(168)).withName("repository_instance"),
-        MemoryLayout.structLayout(lore_repository_verify_state_begin_event_data_t.LAYOUT.withName("repository_verify_state_begin"), MemoryLayout.paddingLayout(268)).withName("repository_verify_state_begin"),
-        MemoryLayout.structLayout(lore_repository_verify_state_end_event_data_t.LAYOUT.withName("repository_verify_state_end"), MemoryLayout.paddingLayout(240)).withName("repository_verify_state_end"),
-        MemoryLayout.structLayout(lore_repository_verify_fragment_event_data_t.LAYOUT.withName("repository_verify_fragment"), MemoryLayout.paddingLayout(168)).withName("repository_verify_fragment"),
-        MemoryLayout.structLayout(lore_repository_verify_fragment_match_event_data_t.LAYOUT.withName("repository_verify_fragment_match"), MemoryLayout.paddingLayout(168)).withName("repository_verify_fragment_match"),
-        MemoryLayout.structLayout(lore_repository_verify_fragment_remote_event_data_t.LAYOUT.withName("repository_verify_fragment_remote"), MemoryLayout.paddingLayout(200)).withName("repository_verify_fragment_remote"),
-        MemoryLayout.structLayout(lore_repository_state_dump_event_data_t.LAYOUT.withName("repository_state_dump"), MemoryLayout.paddingLayout(192)).withName("repository_state_dump"),
-        MemoryLayout.structLayout(lore_repository_state_dump_node_event_data_t.LAYOUT.withName("repository_state_dump_node"), MemoryLayout.paddingLayout(208)).withName("repository_state_dump_node"),
-        lore_repository_status_revision_event_data_t.LAYOUT.withName("repository_status_revision"),
-        MemoryLayout.structLayout(lore_repository_status_file_event_data_t.LAYOUT.withName("repository_status_file"), MemoryLayout.paddingLayout(216)).withName("repository_status_file"),
-        MemoryLayout.structLayout(lore_repository_status_count_event_data_t.LAYOUT.withName("repository_status_count"), MemoryLayout.paddingLayout(256)).withName("repository_status_count"),
-        MemoryLayout.structLayout(lore_repository_status_summary_event_data_t.LAYOUT.withName("repository_status_summary"), MemoryLayout.paddingLayout(216)).withName("repository_status_summary"),
-        MemoryLayout.structLayout(lore_repository_store_immutable_query_event_data_t.LAYOUT.withName("repository_store_immutable_query"), MemoryLayout.paddingLayout(192)).withName("repository_store_immutable_query"),
-        MemoryLayout.structLayout(lore_revision_commit_begin_event_data_t.LAYOUT.withName("revision_commit_begin"), MemoryLayout.paddingLayout(268)).withName("revision_commit_begin"),
-        MemoryLayout.structLayout(lore_revision_commit_progress_event_data_t.LAYOUT.withName("revision_commit_progress"), MemoryLayout.paddingLayout(192)).withName("revision_commit_progress"),
-        MemoryLayout.structLayout(lore_revision_commit_end_event_data_t.LAYOUT.withName("revision_commit_end"), MemoryLayout.paddingLayout(192)).withName("revision_commit_end"),
-        MemoryLayout.structLayout(lore_revision_commit_revision_event_data_t.LAYOUT.withName("revision_commit_revision"), MemoryLayout.paddingLayout(136)).withName("revision_commit_revision"),
-        MemoryLayout.structLayout(lore_revision_info_event_data_t.LAYOUT.withName("revision_info"), MemoryLayout.paddingLayout(152)).withName("revision_info"),
-        MemoryLayout.structLayout(lore_revision_info_delta_event_data_t.LAYOUT.withName("revision_info_delta"), MemoryLayout.paddingLayout(224)).withName("revision_info_delta"),
-        MemoryLayout.structLayout(lore_revision_diff_file_event_data_t.LAYOUT.withName("revision_diff_file"), MemoryLayout.paddingLayout(136)).withName("revision_diff_file"),
-        MemoryLayout.structLayout(lore_revision_find_event_data_t.LAYOUT.withName("revision_find"), MemoryLayout.paddingLayout(240)).withName("revision_find"),
-        MemoryLayout.structLayout(lore_revision_history_event_data_t.LAYOUT.withName("revision_history"), MemoryLayout.paddingLayout(240)).withName("revision_history"),
-        MemoryLayout.structLayout(lore_revision_history_entry_event_data_t.LAYOUT.withName("revision_history_entry"), MemoryLayout.paddingLayout(168)).withName("revision_history_entry"),
-        MemoryLayout.structLayout(lore_revision_restore_file_begin_event_data_t.LAYOUT.withName("revision_restore_file_begin"), MemoryLayout.paddingLayout(264)).withName("revision_restore_file_begin"),
-        MemoryLayout.structLayout(lore_revision_restore_file_event_data_t.LAYOUT.withName("revision_restore_file"), MemoryLayout.paddingLayout(232)).withName("revision_restore_file"),
-        MemoryLayout.structLayout(lore_revision_restore_file_end_event_data_t.LAYOUT.withName("revision_restore_file_end"), MemoryLayout.paddingLayout(264)).withName("revision_restore_file_end"),
-        MemoryLayout.structLayout(lore_revision_restore_fragment_begin_event_data_t.LAYOUT.withName("revision_restore_fragment_begin"), MemoryLayout.paddingLayout(264)).withName("revision_restore_fragment_begin"),
-        MemoryLayout.structLayout(lore_revision_restore_fragment_progress_event_data_t.LAYOUT.withName("revision_restore_fragment_progress"), MemoryLayout.paddingLayout(256)).withName("revision_restore_fragment_progress"),
-        MemoryLayout.structLayout(lore_revision_restore_fragment_end_event_data_t.LAYOUT.withName("revision_restore_fragment_end"), MemoryLayout.paddingLayout(264)).withName("revision_restore_fragment_end"),
-        MemoryLayout.structLayout(lore_revision_restore_revision_event_data_t.LAYOUT.withName("revision_restore_revision"), MemoryLayout.paddingLayout(232)).withName("revision_restore_revision"),
-        MemoryLayout.structLayout(lore_revision_restore_sync_begin_event_data_t.LAYOUT.withName("revision_restore_sync_begin"), MemoryLayout.paddingLayout(264)).withName("revision_restore_sync_begin"),
-        MemoryLayout.structLayout(lore_revision_restore_sync_end_event_data_t.LAYOUT.withName("revision_restore_sync_end"), MemoryLayout.paddingLayout(264)).withName("revision_restore_sync_end"),
-        MemoryLayout.structLayout(lore_revision_resolve_event_data_t.LAYOUT.withName("revision_resolve"), MemoryLayout.paddingLayout(184)).withName("revision_resolve"),
-        MemoryLayout.structLayout(lore_revision_sync_target_event_data_t.LAYOUT.withName("revision_sync_target"), MemoryLayout.paddingLayout(120)).withName("revision_sync_target"),
-        MemoryLayout.structLayout(lore_revision_sync_file_event_data_t.LAYOUT.withName("revision_sync_file"), MemoryLayout.paddingLayout(240)).withName("revision_sync_file"),
-        MemoryLayout.structLayout(lore_revision_sync_progress_event_data_t.LAYOUT.withName("revision_sync_progress"), MemoryLayout.paddingLayout(200)).withName("revision_sync_progress"),
-        MemoryLayout.structLayout(lore_revision_sync_revision_event_data_t.LAYOUT.withName("revision_sync_revision"), MemoryLayout.paddingLayout(208)).withName("revision_sync_revision"),
-        MemoryLayout.structLayout(lore_revision_bisect_event_data_t.LAYOUT.withName("revision_bisect"), MemoryLayout.paddingLayout(240)).withName("revision_bisect"),
-        MemoryLayout.structLayout(lore_notification_branch_created_event_data_t.LAYOUT.withName("notification_branch_created"), MemoryLayout.paddingLayout(256)).withName("notification_branch_created"),
-        MemoryLayout.structLayout(lore_notification_branch_deleted_event_data_t.LAYOUT.withName("notification_branch_deleted"), MemoryLayout.paddingLayout(256)).withName("notification_branch_deleted"),
-        MemoryLayout.structLayout(lore_notification_branch_pushed_event_data_t.LAYOUT.withName("notification_branch_pushed"), MemoryLayout.paddingLayout(200)).withName("notification_branch_pushed"),
-        MemoryLayout.structLayout(lore_notification_resource_locked_event_data_t.LAYOUT.withName("notification_resource_locked"), MemoryLayout.paddingLayout(224)).withName("notification_resource_locked"),
-        MemoryLayout.structLayout(lore_notification_resource_unlocked_event_data_t.LAYOUT.withName("notification_resource_unlocked"), MemoryLayout.paddingLayout(224)).withName("notification_resource_unlocked"),
-        MemoryLayout.structLayout(lore_notification_subscribed_event_data_t.LAYOUT.withName("notification_subscribed"), MemoryLayout.paddingLayout(256)).withName("notification_subscribed"),
-        MemoryLayout.structLayout(lore_notification_unsubscribed_event_data_t.LAYOUT.withName("notification_unsubscribed"), MemoryLayout.paddingLayout(256)).withName("notification_unsubscribed"),
-        MemoryLayout.structLayout(lore_shared_store_create_event_data_t.LAYOUT.withName("shared_store_create"), MemoryLayout.paddingLayout(256)).withName("shared_store_create"),
-        MemoryLayout.structLayout(lore_shared_store_info_event_data_t.LAYOUT.withName("shared_store_info"), MemoryLayout.paddingLayout(216)).withName("shared_store_info"),
-        MemoryLayout.structLayout(lore_shared_store_list_event_data_t.LAYOUT.withName("shared_store_list"), MemoryLayout.paddingLayout(256)).withName("shared_store_list"),
-        MemoryLayout.structLayout(lore_link_staged_entry_event_data_t.LAYOUT.withName("link_staged_entry"), MemoryLayout.paddingLayout(232)).withName("link_staged_entry"),
-        MemoryLayout.structLayout(lore_storage_opened_event_data_t.LAYOUT.withName("storage_opened"), MemoryLayout.paddingLayout(264)).withName("storage_opened"),
-        MemoryLayout.structLayout(lore_storage_put_item_complete_event_data_t.LAYOUT.withName("storage_put_item_complete"), MemoryLayout.paddingLayout(168)).withName("storage_put_item_complete"),
-        MemoryLayout.structLayout(lore_storage_get_header_event_data_t.LAYOUT.withName("storage_get_header"), MemoryLayout.paddingLayout(208)).withName("storage_get_header"),
-        MemoryLayout.structLayout(lore_storage_get_data_event_data_t.LAYOUT.withName("storage_get_data"), MemoryLayout.paddingLayout(192)).withName("storage_get_data"),
-        MemoryLayout.structLayout(lore_storage_get_item_complete_event_data_t.LAYOUT.withName("storage_get_item_complete"), MemoryLayout.paddingLayout(176)).withName("storage_get_item_complete"),
-        MemoryLayout.structLayout(lore_storage_get_metadata_item_complete_event_data_t.LAYOUT.withName("storage_get_metadata_item_complete"), MemoryLayout.paddingLayout(160)).withName("storage_get_metadata_item_complete"),
-        MemoryLayout.structLayout(lore_storage_copy_item_complete_event_data_t.LAYOUT.withName("storage_copy_item_complete"), MemoryLayout.paddingLayout(128)).withName("storage_copy_item_complete"),
-        MemoryLayout.structLayout(lore_storage_obliterate_item_complete_event_data_t.LAYOUT.withName("storage_obliterate_item_complete"), MemoryLayout.paddingLayout(168)).withName("storage_obliterate_item_complete"),
-        MemoryLayout.structLayout(lore_storage_upload_item_complete_event_data_t.LAYOUT.withName("storage_upload_item_complete"), MemoryLayout.paddingLayout(168)).withName("storage_upload_item_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_loaded_event_data_t.LAYOUT.withName("revision_tree_loaded"), MemoryLayout.paddingLayout(264)).withName("revision_tree_loaded"),
-        MemoryLayout.structLayout(lore_revision_tree_resolve_path_complete_event_data_t.LAYOUT.withName("revision_tree_resolve_path_complete"), MemoryLayout.paddingLayout(208)).withName("revision_tree_resolve_path_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_child_event_data_t.LAYOUT.withName("revision_tree_child"), MemoryLayout.paddingLayout(160)).withName("revision_tree_child"),
-        MemoryLayout.structLayout(lore_revision_tree_node_info_event_data_t.LAYOUT.withName("revision_tree_node_info"), MemoryLayout.paddingLayout(96)).withName("revision_tree_node_info"),
-        MemoryLayout.structLayout(lore_revision_tree_node_path_event_data_t.LAYOUT.withName("revision_tree_node_path"), MemoryLayout.paddingLayout(192)).withName("revision_tree_node_path"),
-        MemoryLayout.structLayout(lore_revision_tree_add_complete_event_data_t.LAYOUT.withName("revision_tree_add_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_add_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_delete_complete_event_data_t.LAYOUT.withName("revision_tree_delete_complete"), MemoryLayout.paddingLayout(248)).withName("revision_tree_delete_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_modify_complete_event_data_t.LAYOUT.withName("revision_tree_modify_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_modify_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_move_complete_event_data_t.LAYOUT.withName("revision_tree_move_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_move_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_metadata_set_complete_event_data_t.LAYOUT.withName("revision_tree_metadata_set_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_metadata_set_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_metadata_get_complete_event_data_t.LAYOUT.withName("revision_tree_metadata_get_complete"), MemoryLayout.paddingLayout(184)).withName("revision_tree_metadata_get_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_commit_complete_event_data_t.LAYOUT.withName("revision_tree_commit_complete"), MemoryLayout.paddingLayout(192)).withName("revision_tree_commit_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_close_complete_event_data_t.LAYOUT.withName("revision_tree_close_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_close_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_list_children_begin_event_data_t.LAYOUT.withName("revision_tree_list_children_begin"), MemoryLayout.paddingLayout(208)).withName("revision_tree_list_children_begin"),
-        MemoryLayout.structLayout(lore_revision_tree_info_event_data_t.LAYOUT.withName("revision_tree_info"), MemoryLayout.paddingLayout(120)).withName("revision_tree_info"),
-        MemoryLayout.structLayout(lore_storage_mutable_load_item_complete_event_data_t.LAYOUT.withName("storage_mutable_load_item_complete"), MemoryLayout.paddingLayout(192)).withName("storage_mutable_load_item_complete"),
-        MemoryLayout.structLayout(lore_storage_mutable_store_item_complete_event_data_t.LAYOUT.withName("storage_mutable_store_item_complete"), MemoryLayout.paddingLayout(224)).withName("storage_mutable_store_item_complete"),
-        MemoryLayout.structLayout(lore_storage_mutable_compare_and_swap_item_complete_event_data_t.LAYOUT.withName("storage_mutable_compare_and_swap_item_complete"), MemoryLayout.paddingLayout(192)).withName("storage_mutable_compare_and_swap_item_complete"),
-        MemoryLayout.structLayout(lore_storage_mutable_list_entry_event_data_t.LAYOUT.withName("storage_mutable_list_entry"), MemoryLayout.paddingLayout(200)).withName("storage_mutable_list_entry"),
-        MemoryLayout.structLayout(lore_storage_mutable_list_item_complete_event_data_t.LAYOUT.withName("storage_mutable_list_item_complete"), MemoryLayout.paddingLayout(224)).withName("storage_mutable_list_item_complete"),
-        MemoryLayout.structLayout(lore_eviction_begin_event_data_t.LAYOUT.withName("eviction_begin"), MemoryLayout.paddingLayout(264)).withName("eviction_begin"),
-        MemoryLayout.structLayout(lore_eviction_progress_event_data_t.LAYOUT.withName("eviction_progress"), MemoryLayout.paddingLayout(264)).withName("eviction_progress"),
-        MemoryLayout.structLayout(lore_eviction_end_event_data_t.LAYOUT.withName("eviction_end"), MemoryLayout.paddingLayout(264)).withName("eviction_end"),
-        MemoryLayout.structLayout(lore_compaction_begin_event_data_t.LAYOUT.withName("compaction_begin"), MemoryLayout.paddingLayout(264)).withName("compaction_begin"),
-        MemoryLayout.structLayout(lore_compaction_progress_event_data_t.LAYOUT.withName("compaction_progress"), MemoryLayout.paddingLayout(264)).withName("compaction_progress"),
-        MemoryLayout.structLayout(lore_compaction_end_event_data_t.LAYOUT.withName("compaction_end"), MemoryLayout.paddingLayout(264)).withName("compaction_end"),
-        MemoryLayout.structLayout(lore_revision_tree_batch_complete_event_data_t.LAYOUT.withName("revision_tree_batch_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_batch_complete"),
-        MemoryLayout.structLayout(lore_revision_tree_metadata_clear_complete_event_data_t.LAYOUT.withName("revision_tree_metadata_clear_complete"), MemoryLayout.paddingLayout(256)).withName("revision_tree_metadata_clear_complete"),
+        MemoryLayout.structLayout(lore_progress_event_data_t.LAYOUT.withName("progress"), MemoryLayout.paddingLayout(292)).withName("progress"),
+        MemoryLayout.structLayout(lore_complete_event_data_t.LAYOUT.withName("complete"), MemoryLayout.paddingLayout(248)).withName("complete"),
+        MemoryLayout.structLayout(lore_metadata_event_data_t.LAYOUT.withName("metadata"), MemoryLayout.paddingLayout(224)).withName("metadata"),
+        MemoryLayout.structLayout(lore_log_event_data_t.LAYOUT.withName("log"), MemoryLayout.paddingLayout(248)).withName("log"),
+        MemoryLayout.structLayout(lore_end_event_data_t.LAYOUT.withName("end"), MemoryLayout.paddingLayout(292)).withName("end"),
+        MemoryLayout.structLayout(lore_maintenance_event_data_t.LAYOUT.withName("maintenance"), MemoryLayout.paddingLayout(280)).withName("maintenance"),
+        MemoryLayout.structLayout(lore_auth_url_event_data_t.LAYOUT.withName("auth_url"), MemoryLayout.paddingLayout(264)).withName("auth_url"),
+        MemoryLayout.structLayout(lore_auth_user_info_event_data_t.LAYOUT.withName("auth_user_info"), MemoryLayout.paddingLayout(264)).withName("auth_user_info"),
+        MemoryLayout.structLayout(lore_auth_user_token_event_data_t.LAYOUT.withName("auth_user_token"), MemoryLayout.paddingLayout(200)).withName("auth_user_token"),
+        MemoryLayout.structLayout(lore_auth_identity_event_data_t.LAYOUT.withName("auth_identity"), MemoryLayout.paddingLayout(192)).withName("auth_identity"),
+        MemoryLayout.structLayout(lore_branch_create_event_data_t.LAYOUT.withName("branch_create"), MemoryLayout.paddingLayout(240)).withName("branch_create"),
+        MemoryLayout.structLayout(lore_branch_multiple_instance_event_data_t.LAYOUT.withName("branch_multiple_instance"), MemoryLayout.paddingLayout(248)).withName("branch_multiple_instance"),
+        MemoryLayout.structLayout(lore_branch_archive_event_data_t.LAYOUT.withName("branch_archive"), MemoryLayout.paddingLayout(272)).withName("branch_archive"),
+        MemoryLayout.structLayout(lore_branch_list_begin_event_data_t.LAYOUT.withName("branch_list_begin"), MemoryLayout.paddingLayout(292)).withName("branch_list_begin"),
+        MemoryLayout.structLayout(lore_branch_list_entry_event_data_t.LAYOUT.withName("branch_list_entry"), MemoryLayout.paddingLayout(160)).withName("branch_list_entry"),
+        MemoryLayout.structLayout(lore_branch_list_end_event_data_t.LAYOUT.withName("branch_list_end"), MemoryLayout.paddingLayout(280)).withName("branch_list_end"),
+        MemoryLayout.structLayout(lore_branch_merge_abort_begin_event_data_t.LAYOUT.withName("branch_merge_abort_begin"), MemoryLayout.paddingLayout(232)).withName("branch_merge_abort_begin"),
+        MemoryLayout.structLayout(lore_branch_merge_abort_end_event_data_t.LAYOUT.withName("branch_merge_abort_end"), MemoryLayout.paddingLayout(292)).withName("branch_merge_abort_end"),
+        MemoryLayout.structLayout(lore_branch_info_event_data_t.LAYOUT.withName("branch_info"), MemoryLayout.paddingLayout(88)).withName("branch_info"),
+        MemoryLayout.structLayout(lore_branch_diff_begin_event_data_t.LAYOUT.withName("branch_diff_begin"), MemoryLayout.paddingLayout(136)).withName("branch_diff_begin"),
+        MemoryLayout.structLayout(lore_branch_diff_change_begin_event_data_t.LAYOUT.withName("branch_diff_change_begin"), MemoryLayout.paddingLayout(288)).withName("branch_diff_change_begin"),
+        MemoryLayout.structLayout(lore_branch_diff_change_event_data_t.LAYOUT.withName("branch_diff_change"), MemoryLayout.paddingLayout(248)).withName("branch_diff_change"),
+        MemoryLayout.structLayout(lore_branch_diff_change_end_event_data_t.LAYOUT.withName("branch_diff_change_end"), MemoryLayout.paddingLayout(292)).withName("branch_diff_change_end"),
+        MemoryLayout.structLayout(lore_branch_diff_conflict_begin_event_data_t.LAYOUT.withName("branch_diff_conflict_begin"), MemoryLayout.paddingLayout(288)).withName("branch_diff_conflict_begin"),
+        MemoryLayout.structLayout(lore_branch_diff_conflict_event_data_t.LAYOUT.withName("branch_diff_conflict"), MemoryLayout.paddingLayout(200)).withName("branch_diff_conflict"),
+        MemoryLayout.structLayout(lore_branch_diff_conflict_end_event_data_t.LAYOUT.withName("branch_diff_conflict_end"), MemoryLayout.paddingLayout(292)).withName("branch_diff_conflict_end"),
+        MemoryLayout.structLayout(lore_branch_diff_end_event_data_t.LAYOUT.withName("branch_diff_end"), MemoryLayout.paddingLayout(292)).withName("branch_diff_end"),
+        MemoryLayout.structLayout(lore_branch_latest_list_entry_event_data_t.LAYOUT.withName("branch_latest_list_entry"), MemoryLayout.paddingLayout(248)).withName("branch_latest_list_entry"),
+        MemoryLayout.structLayout(lore_branch_merge_conflict_file_event_data_t.LAYOUT.withName("branch_merge_conflict_file"), MemoryLayout.paddingLayout(280)).withName("branch_merge_conflict_file"),
+        MemoryLayout.structLayout(lore_branch_merge_link_skipped_event_data_t.LAYOUT.withName("branch_merge_link_skipped"), MemoryLayout.paddingLayout(256)).withName("branch_merge_link_skipped"),
+        MemoryLayout.structLayout(lore_branch_merge_unresolve_file_event_data_t.LAYOUT.withName("branch_merge_unresolve_file"), MemoryLayout.paddingLayout(280)).withName("branch_merge_unresolve_file"),
+        MemoryLayout.structLayout(lore_branch_merge_unresolve_revision_event_data_t.LAYOUT.withName("branch_merge_unresolve_revision"), MemoryLayout.paddingLayout(248)).withName("branch_merge_unresolve_revision"),
+        MemoryLayout.structLayout(lore_branch_merge_into_file_begin_event_data_t.LAYOUT.withName("branch_merge_into_file_begin"), MemoryLayout.paddingLayout(288)).withName("branch_merge_into_file_begin"),
+        MemoryLayout.structLayout(lore_branch_merge_into_file_event_data_t.LAYOUT.withName("branch_merge_into_file"), MemoryLayout.paddingLayout(256)).withName("branch_merge_into_file"),
+        MemoryLayout.structLayout(lore_branch_merge_into_file_end_event_data_t.LAYOUT.withName("branch_merge_into_file_end"), MemoryLayout.paddingLayout(288)).withName("branch_merge_into_file_end"),
+        MemoryLayout.structLayout(lore_branch_merge_into_fragment_begin_event_data_t.LAYOUT.withName("branch_merge_into_fragment_begin"), MemoryLayout.paddingLayout(288)).withName("branch_merge_into_fragment_begin"),
+        MemoryLayout.structLayout(lore_branch_merge_into_fragment_progress_event_data_t.LAYOUT.withName("branch_merge_into_fragment_progress"), MemoryLayout.paddingLayout(280)).withName("branch_merge_into_fragment_progress"),
+        MemoryLayout.structLayout(lore_branch_merge_into_fragment_end_event_data_t.LAYOUT.withName("branch_merge_into_fragment_end"), MemoryLayout.paddingLayout(288)).withName("branch_merge_into_fragment_end"),
+        MemoryLayout.structLayout(lore_branch_merge_into_revision_event_data_t.LAYOUT.withName("branch_merge_into_revision"), MemoryLayout.paddingLayout(256)).withName("branch_merge_into_revision"),
+        MemoryLayout.structLayout(lore_branch_merge_into_sync_begin_event_data_t.LAYOUT.withName("branch_merge_into_sync_begin"), MemoryLayout.paddingLayout(288)).withName("branch_merge_into_sync_begin"),
+        MemoryLayout.structLayout(lore_branch_merge_into_sync_end_event_data_t.LAYOUT.withName("branch_merge_into_sync_end"), MemoryLayout.paddingLayout(288)).withName("branch_merge_into_sync_end"),
+        MemoryLayout.structLayout(lore_branch_merge_resolve_file_event_data_t.LAYOUT.withName("branch_merge_resolve_file"), MemoryLayout.paddingLayout(280)).withName("branch_merge_resolve_file"),
+        MemoryLayout.structLayout(lore_branch_merge_resolve_revision_event_data_t.LAYOUT.withName("branch_merge_resolve_revision"), MemoryLayout.paddingLayout(248)).withName("branch_merge_resolve_revision"),
+        MemoryLayout.structLayout(lore_branch_merge_start_begin_event_data_t.LAYOUT.withName("branch_merge_start_begin"), MemoryLayout.paddingLayout(240)).withName("branch_merge_start_begin"),
+        MemoryLayout.structLayout(lore_branch_merge_start_end_event_data_t.LAYOUT.withName("branch_merge_start_end"), MemoryLayout.paddingLayout(184)).withName("branch_merge_start_end"),
+        MemoryLayout.structLayout(lore_cherry_pick_start_begin_event_data_t.LAYOUT.withName("cherry_pick_start_begin"), MemoryLayout.paddingLayout(240)).withName("cherry_pick_start_begin"),
+        MemoryLayout.structLayout(lore_cherry_pick_start_end_event_data_t.LAYOUT.withName("cherry_pick_start_end"), MemoryLayout.paddingLayout(184)).withName("cherry_pick_start_end"),
+        MemoryLayout.structLayout(lore_cherry_pick_abort_begin_event_data_t.LAYOUT.withName("cherry_pick_abort_begin"), MemoryLayout.paddingLayout(232)).withName("cherry_pick_abort_begin"),
+        MemoryLayout.structLayout(lore_cherry_pick_abort_end_event_data_t.LAYOUT.withName("cherry_pick_abort_end"), MemoryLayout.paddingLayout(292)).withName("cherry_pick_abort_end"),
+        MemoryLayout.structLayout(lore_cherry_pick_conflict_file_event_data_t.LAYOUT.withName("cherry_pick_conflict_file"), MemoryLayout.paddingLayout(280)).withName("cherry_pick_conflict_file"),
+        MemoryLayout.structLayout(lore_cherry_pick_unresolve_file_event_data_t.LAYOUT.withName("cherry_pick_unresolve_file"), MemoryLayout.paddingLayout(280)).withName("cherry_pick_unresolve_file"),
+        MemoryLayout.structLayout(lore_cherry_pick_unresolve_revision_event_data_t.LAYOUT.withName("cherry_pick_unresolve_revision"), MemoryLayout.paddingLayout(248)).withName("cherry_pick_unresolve_revision"),
+        MemoryLayout.structLayout(lore_cherry_pick_resolve_file_event_data_t.LAYOUT.withName("cherry_pick_resolve_file"), MemoryLayout.paddingLayout(280)).withName("cherry_pick_resolve_file"),
+        MemoryLayout.structLayout(lore_cherry_pick_resolve_revision_event_data_t.LAYOUT.withName("cherry_pick_resolve_revision"), MemoryLayout.paddingLayout(248)).withName("cherry_pick_resolve_revision"),
+        MemoryLayout.structLayout(lore_revert_start_begin_event_data_t.LAYOUT.withName("revert_start_begin"), MemoryLayout.paddingLayout(240)).withName("revert_start_begin"),
+        MemoryLayout.structLayout(lore_revert_start_end_event_data_t.LAYOUT.withName("revert_start_end"), MemoryLayout.paddingLayout(184)).withName("revert_start_end"),
+        MemoryLayout.structLayout(lore_revert_abort_begin_event_data_t.LAYOUT.withName("revert_abort_begin"), MemoryLayout.paddingLayout(232)).withName("revert_abort_begin"),
+        MemoryLayout.structLayout(lore_revert_abort_end_event_data_t.LAYOUT.withName("revert_abort_end"), MemoryLayout.paddingLayout(292)).withName("revert_abort_end"),
+        MemoryLayout.structLayout(lore_revert_resolve_file_event_data_t.LAYOUT.withName("revert_resolve_file"), MemoryLayout.paddingLayout(280)).withName("revert_resolve_file"),
+        MemoryLayout.structLayout(lore_revert_resolve_revision_event_data_t.LAYOUT.withName("revert_resolve_revision"), MemoryLayout.paddingLayout(248)).withName("revert_resolve_revision"),
+        MemoryLayout.structLayout(lore_revert_conflict_file_event_data_t.LAYOUT.withName("revert_conflict_file"), MemoryLayout.paddingLayout(280)).withName("revert_conflict_file"),
+        MemoryLayout.structLayout(lore_revert_unresolve_file_event_data_t.LAYOUT.withName("revert_unresolve_file"), MemoryLayout.paddingLayout(280)).withName("revert_unresolve_file"),
+        MemoryLayout.structLayout(lore_revert_unresolve_revision_event_data_t.LAYOUT.withName("revert_unresolve_revision"), MemoryLayout.paddingLayout(248)).withName("revert_unresolve_revision"),
+        MemoryLayout.structLayout(lore_branch_protect_event_data_t.LAYOUT.withName("branch_protect"), MemoryLayout.paddingLayout(280)).withName("branch_protect"),
+        MemoryLayout.structLayout(lore_branch_push_event_data_t.LAYOUT.withName("branch_push"), MemoryLayout.paddingLayout(144)).withName("branch_push"),
+        MemoryLayout.structLayout(lore_branch_push_revision_update_begin_event_data_t.LAYOUT.withName("branch_push_revision_update_begin"), MemoryLayout.paddingLayout(168)).withName("branch_push_revision_update_begin"),
+        MemoryLayout.structLayout(lore_branch_push_revision_update_end_event_data_t.LAYOUT.withName("branch_push_revision_update_end"), MemoryLayout.paddingLayout(232)).withName("branch_push_revision_update_end"),
+        MemoryLayout.structLayout(lore_branch_push_fragment_begin_event_data_t.LAYOUT.withName("branch_push_fragment_begin"), MemoryLayout.paddingLayout(248)).withName("branch_push_fragment_begin"),
+        MemoryLayout.structLayout(lore_branch_push_fragment_progress_event_data_t.LAYOUT.withName("branch_push_fragment_progress"), MemoryLayout.paddingLayout(232)).withName("branch_push_fragment_progress"),
+        MemoryLayout.structLayout(lore_branch_push_fragment_end_event_data_t.LAYOUT.withName("branch_push_fragment_end"), MemoryLayout.paddingLayout(248)).withName("branch_push_fragment_end"),
+        MemoryLayout.structLayout(lore_branch_push_branch_create_begin_event_data_t.LAYOUT.withName("branch_push_branch_create_begin"), MemoryLayout.paddingLayout(232)).withName("branch_push_branch_create_begin"),
+        MemoryLayout.structLayout(lore_branch_push_branch_create_end_event_data_t.LAYOUT.withName("branch_push_branch_create_end"), MemoryLayout.paddingLayout(232)).withName("branch_push_branch_create_end"),
+        MemoryLayout.structLayout(lore_branch_push_revision_push_begin_event_data_t.LAYOUT.withName("branch_push_revision_push_begin"), MemoryLayout.paddingLayout(200)).withName("branch_push_revision_push_begin"),
+        MemoryLayout.structLayout(lore_branch_push_revision_push_update_event_data_t.LAYOUT.withName("branch_push_revision_push_update"), MemoryLayout.paddingLayout(192)).withName("branch_push_revision_push_update"),
+        MemoryLayout.structLayout(lore_branch_push_revision_push_end_event_data_t.LAYOUT.withName("branch_push_revision_push_end"), MemoryLayout.paddingLayout(168)).withName("branch_push_revision_push_end"),
+        MemoryLayout.structLayout(lore_branch_reset_event_data_t.LAYOUT.withName("branch_reset"), MemoryLayout.paddingLayout(232)).withName("branch_reset"),
+        MemoryLayout.structLayout(lore_branch_switch_begin_event_data_t.LAYOUT.withName("branch_switch_begin"), MemoryLayout.paddingLayout(160)).withName("branch_switch_begin"),
+        MemoryLayout.structLayout(lore_branch_switch_end_event_data_t.LAYOUT.withName("branch_switch_end"), MemoryLayout.paddingLayout(160)).withName("branch_switch_end"),
+        MemoryLayout.structLayout(lore_branch_unprotect_event_data_t.LAYOUT.withName("branch_unprotect"), MemoryLayout.paddingLayout(280)).withName("branch_unprotect"),
+        MemoryLayout.structLayout(lore_file_info_event_data_t.LAYOUT.withName("file_info"), MemoryLayout.paddingLayout(104)).withName("file_info"),
+        MemoryLayout.structLayout(lore_file_diff_event_data_t.LAYOUT.withName("file_diff"), MemoryLayout.paddingLayout(256)).withName("file_diff"),
+        MemoryLayout.structLayout(lore_file_hash_event_data_t.LAYOUT.withName("file_hash"), MemoryLayout.paddingLayout(240)).withName("file_hash"),
+        MemoryLayout.structLayout(lore_file_history_event_data_t.LAYOUT.withName("file_history"), MemoryLayout.paddingLayout(80)).withName("file_history"),
+        MemoryLayout.structLayout(lore_file_write_event_data_t.LAYOUT.withName("file_write"), MemoryLayout.paddingLayout(280)).withName("file_write"),
+        MemoryLayout.structLayout(lore_file_obliterate_event_data_t.LAYOUT.withName("file_obliterate"), MemoryLayout.paddingLayout(232)).withName("file_obliterate"),
+        MemoryLayout.structLayout(lore_file_dump_event_data_t.LAYOUT.withName("file_dump"), MemoryLayout.paddingLayout(224)).withName("file_dump"),
+        MemoryLayout.structLayout(lore_file_dependency_add_begin_event_data_t.LAYOUT.withName("file_dependency_add_begin"), MemoryLayout.paddingLayout(280)).withName("file_dependency_add_begin"),
+        MemoryLayout.structLayout(lore_file_dependency_add_entry_event_data_t.LAYOUT.withName("file_dependency_add_entry"), MemoryLayout.paddingLayout(248)).withName("file_dependency_add_entry"),
+        MemoryLayout.structLayout(lore_file_dependency_add_end_event_data_t.LAYOUT.withName("file_dependency_add_end"), MemoryLayout.paddingLayout(288)).withName("file_dependency_add_end"),
+        MemoryLayout.structLayout(lore_file_dependency_remove_begin_event_data_t.LAYOUT.withName("file_dependency_remove_begin"), MemoryLayout.paddingLayout(280)).withName("file_dependency_remove_begin"),
+        MemoryLayout.structLayout(lore_file_dependency_remove_entry_event_data_t.LAYOUT.withName("file_dependency_remove_entry"), MemoryLayout.paddingLayout(248)).withName("file_dependency_remove_entry"),
+        MemoryLayout.structLayout(lore_file_dependency_remove_end_event_data_t.LAYOUT.withName("file_dependency_remove_end"), MemoryLayout.paddingLayout(288)).withName("file_dependency_remove_end"),
+        MemoryLayout.structLayout(lore_file_dependency_list_begin_event_data_t.LAYOUT.withName("file_dependency_list_begin"), MemoryLayout.paddingLayout(288)).withName("file_dependency_list_begin"),
+        MemoryLayout.structLayout(lore_file_dependency_list_file_event_data_t.LAYOUT.withName("file_dependency_list_file"), MemoryLayout.paddingLayout(272)).withName("file_dependency_list_file"),
+        MemoryLayout.structLayout(lore_file_dependency_list_entry_event_data_t.LAYOUT.withName("file_dependency_list_entry"), MemoryLayout.paddingLayout(256)).withName("file_dependency_list_entry"),
+        MemoryLayout.structLayout(lore_file_dependency_list_file_end_event_data_t.LAYOUT.withName("file_dependency_list_file_end"), MemoryLayout.paddingLayout(280)).withName("file_dependency_list_file_end"),
+        MemoryLayout.structLayout(lore_file_dependency_list_end_event_data_t.LAYOUT.withName("file_dependency_list_end"), MemoryLayout.paddingLayout(288)).withName("file_dependency_list_end"),
+        MemoryLayout.structLayout(lore_file_reset_begin_event_data_t.LAYOUT.withName("file_reset_begin"), MemoryLayout.paddingLayout(288)).withName("file_reset_begin"),
+        MemoryLayout.structLayout(lore_file_reset_progress_event_data_t.LAYOUT.withName("file_reset_progress"), MemoryLayout.paddingLayout(264)).withName("file_reset_progress"),
+        MemoryLayout.structLayout(lore_file_reset_end_event_data_t.LAYOUT.withName("file_reset_end"), MemoryLayout.paddingLayout(264)).withName("file_reset_end"),
+        MemoryLayout.structLayout(lore_file_reset_file_event_data_t.LAYOUT.withName("file_reset_file"), MemoryLayout.paddingLayout(256)).withName("file_reset_file"),
+        MemoryLayout.structLayout(lore_filter_exclude_event_data_t.LAYOUT.withName("filter_exclude"), MemoryLayout.paddingLayout(272)).withName("filter_exclude"),
+        MemoryLayout.structLayout(lore_file_stage_begin_event_data_t.LAYOUT.withName("file_stage_begin"), MemoryLayout.paddingLayout(288)).withName("file_stage_begin"),
+        MemoryLayout.structLayout(lore_file_stage_progress_event_data_t.LAYOUT.withName("file_stage_progress"), MemoryLayout.paddingLayout(224)).withName("file_stage_progress"),
+        MemoryLayout.structLayout(lore_file_stage_end_event_data_t.LAYOUT.withName("file_stage_end"), MemoryLayout.paddingLayout(224)).withName("file_stage_end"),
+        MemoryLayout.structLayout(lore_file_stage_revision_event_data_t.LAYOUT.withName("file_stage_revision"), MemoryLayout.paddingLayout(248)).withName("file_stage_revision"),
+        MemoryLayout.structLayout(lore_file_stage_file_event_data_t.LAYOUT.withName("file_stage_file"), MemoryLayout.paddingLayout(256)).withName("file_stage_file"),
+        MemoryLayout.structLayout(lore_file_unstage_begin_event_data_t.LAYOUT.withName("file_unstage_begin"), MemoryLayout.paddingLayout(288)).withName("file_unstage_begin"),
+        MemoryLayout.structLayout(lore_file_unstage_progress_event_data_t.LAYOUT.withName("file_unstage_progress"), MemoryLayout.paddingLayout(256)).withName("file_unstage_progress"),
+        MemoryLayout.structLayout(lore_file_unstage_end_event_data_t.LAYOUT.withName("file_unstage_end"), MemoryLayout.paddingLayout(256)).withName("file_unstage_end"),
+        MemoryLayout.structLayout(lore_file_unstage_revision_event_data_t.LAYOUT.withName("file_unstage_revision"), MemoryLayout.paddingLayout(248)).withName("file_unstage_revision"),
+        MemoryLayout.structLayout(lore_file_unstage_file_event_data_t.LAYOUT.withName("file_unstage_file"), MemoryLayout.paddingLayout(272)).withName("file_unstage_file"),
+        MemoryLayout.structLayout(lore_fragment_write_event_data_t.LAYOUT.withName("fragment_write"), MemoryLayout.paddingLayout(272)).withName("fragment_write"),
+        MemoryLayout.structLayout(lore_layer_add_event_data_t.LAYOUT.withName("layer_add"), MemoryLayout.paddingLayout(200)).withName("layer_add"),
+        MemoryLayout.structLayout(lore_layer_entry_event_data_t.LAYOUT.withName("layer_entry"), MemoryLayout.paddingLayout(200)).withName("layer_entry"),
+        MemoryLayout.structLayout(lore_layer_remove_event_data_t.LAYOUT.withName("layer_remove"), MemoryLayout.paddingLayout(184)).withName("layer_remove"),
+        MemoryLayout.structLayout(lore_layer_staged_entry_event_data_t.LAYOUT.withName("layer_staged_entry"), MemoryLayout.paddingLayout(256)).withName("layer_staged_entry"),
+        MemoryLayout.structLayout(lore_link_branch_create_event_data_t.LAYOUT.withName("link_branch_create"), MemoryLayout.paddingLayout(208)).withName("link_branch_create"),
+        MemoryLayout.structLayout(lore_link_change_event_data_t.LAYOUT.withName("link_change"), MemoryLayout.paddingLayout(208)).withName("link_change"),
+        MemoryLayout.structLayout(lore_link_entry_event_data_t.LAYOUT.withName("link_entry"), MemoryLayout.paddingLayout(160)).withName("link_entry"),
+        MemoryLayout.structLayout(lore_link_info_event_data_t.LAYOUT.withName("link_info"), MemoryLayout.paddingLayout(112)).withName("link_info"),
+        MemoryLayout.structLayout(lore_lock_file_acquire_begin_event_data_t.LAYOUT.withName("lock_file_acquire_begin"), MemoryLayout.paddingLayout(280)).withName("lock_file_acquire_begin"),
+        MemoryLayout.structLayout(lore_lock_file_acquire_event_data_t.LAYOUT.withName("lock_file_acquire"), MemoryLayout.paddingLayout(280)).withName("lock_file_acquire"),
+        MemoryLayout.structLayout(lore_lock_file_status_begin_event_data_t.LAYOUT.withName("lock_file_status_begin"), MemoryLayout.paddingLayout(288)).withName("lock_file_status_begin"),
+        MemoryLayout.structLayout(lore_lock_file_status_event_data_t.LAYOUT.withName("lock_file_status"), MemoryLayout.paddingLayout(256)).withName("lock_file_status"),
+        MemoryLayout.structLayout(lore_lock_file_query_begin_event_data_t.LAYOUT.withName("lock_file_query_begin"), MemoryLayout.paddingLayout(288)).withName("lock_file_query_begin"),
+        MemoryLayout.structLayout(lore_lock_file_query_event_data_t.LAYOUT.withName("lock_file_query"), MemoryLayout.paddingLayout(240)).withName("lock_file_query"),
+        MemoryLayout.structLayout(lore_lock_file_release_begin_event_data_t.LAYOUT.withName("lock_file_release_begin"), MemoryLayout.paddingLayout(280)).withName("lock_file_release_begin"),
+        MemoryLayout.structLayout(lore_lock_file_release_event_data_t.LAYOUT.withName("lock_file_release"), MemoryLayout.paddingLayout(280)).withName("lock_file_release"),
+        MemoryLayout.structLayout(lore_metadata_clear_file_event_data_t.LAYOUT.withName("metadata_clear_file"), MemoryLayout.paddingLayout(280)).withName("metadata_clear_file"),
+        MemoryLayout.structLayout(lore_metadata_clear_revision_event_data_t.LAYOUT.withName("metadata_clear_revision"), MemoryLayout.paddingLayout(264)).withName("metadata_clear_revision"),
+        MemoryLayout.structLayout(lore_path_ignore_event_data_t.LAYOUT.withName("path_ignore"), MemoryLayout.paddingLayout(280)).withName("path_ignore"),
+        MemoryLayout.structLayout(lore_repository_create_event_data_t.LAYOUT.withName("repository_create"), MemoryLayout.paddingLayout(248)).withName("repository_create"),
+        MemoryLayout.structLayout(lore_repository_clone_begin_event_data_t.LAYOUT.withName("repository_clone_begin"), MemoryLayout.paddingLayout(216)).withName("repository_clone_begin"),
+        MemoryLayout.structLayout(lore_repository_clone_progress_event_data_t.LAYOUT.withName("repository_clone_progress"), MemoryLayout.paddingLayout(224)).withName("repository_clone_progress"),
+        MemoryLayout.structLayout(lore_repository_clone_end_event_data_t.LAYOUT.withName("repository_clone_end"), MemoryLayout.paddingLayout(176)).withName("repository_clone_end"),
+        MemoryLayout.structLayout(lore_dependency_resolve_begin_event_data_t.LAYOUT.withName("dependency_resolve_begin"), MemoryLayout.paddingLayout(288)).withName("dependency_resolve_begin"),
+        MemoryLayout.structLayout(lore_dependency_resolve_item_event_data_t.LAYOUT.withName("dependency_resolve_item"), MemoryLayout.paddingLayout(248)).withName("dependency_resolve_item"),
+        MemoryLayout.structLayout(lore_dependency_resolve_end_event_data_t.LAYOUT.withName("dependency_resolve_end"), MemoryLayout.paddingLayout(288)).withName("dependency_resolve_end"),
+        MemoryLayout.structLayout(lore_repository_data_event_data_t.LAYOUT.withName("repository_data"), MemoryLayout.paddingLayout(160)).withName("repository_data"),
+        MemoryLayout.structLayout(lore_repository_config_get_event_data_t.LAYOUT.withName("repository_config_get"), MemoryLayout.paddingLayout(264)).withName("repository_config_get"),
+        MemoryLayout.structLayout(lore_repository_dump_begin_event_data_t.LAYOUT.withName("repository_dump_begin"), MemoryLayout.paddingLayout(248)).withName("repository_dump_begin"),
+        MemoryLayout.structLayout(lore_repository_dump_end_event_data_t.LAYOUT.withName("repository_dump_end"), MemoryLayout.paddingLayout(292)).withName("repository_dump_end"),
+        MemoryLayout.structLayout(lore_repository_list_entry_event_data_t.LAYOUT.withName("repository_list_entry"), MemoryLayout.paddingLayout(264)).withName("repository_list_entry"),
+        MemoryLayout.structLayout(lore_repository_instance_event_data_t.LAYOUT.withName("repository_instance"), MemoryLayout.paddingLayout(184)).withName("repository_instance"),
+        MemoryLayout.structLayout(lore_repository_verify_state_begin_event_data_t.LAYOUT.withName("repository_verify_state_begin"), MemoryLayout.paddingLayout(292)).withName("repository_verify_state_begin"),
+        MemoryLayout.structLayout(lore_repository_verify_state_end_event_data_t.LAYOUT.withName("repository_verify_state_end"), MemoryLayout.paddingLayout(264)).withName("repository_verify_state_end"),
+        MemoryLayout.structLayout(lore_repository_verify_fragment_event_data_t.LAYOUT.withName("repository_verify_fragment"), MemoryLayout.paddingLayout(192)).withName("repository_verify_fragment"),
+        MemoryLayout.structLayout(lore_repository_verify_fragment_match_event_data_t.LAYOUT.withName("repository_verify_fragment_match"), MemoryLayout.paddingLayout(192)).withName("repository_verify_fragment_match"),
+        MemoryLayout.structLayout(lore_repository_verify_fragment_remote_event_data_t.LAYOUT.withName("repository_verify_fragment_remote"), MemoryLayout.paddingLayout(224)).withName("repository_verify_fragment_remote"),
+        MemoryLayout.structLayout(lore_repository_state_dump_event_data_t.LAYOUT.withName("repository_state_dump"), MemoryLayout.paddingLayout(216)).withName("repository_state_dump"),
+        MemoryLayout.structLayout(lore_repository_state_dump_node_event_data_t.LAYOUT.withName("repository_state_dump_node"), MemoryLayout.paddingLayout(232)).withName("repository_state_dump_node"),
+        MemoryLayout.structLayout(lore_repository_status_revision_event_data_t.LAYOUT.withName("repository_status_revision"), MemoryLayout.paddingLayout(24)).withName("repository_status_revision"),
+        MemoryLayout.structLayout(lore_repository_status_file_event_data_t.LAYOUT.withName("repository_status_file"), MemoryLayout.paddingLayout(240)).withName("repository_status_file"),
+        MemoryLayout.structLayout(lore_repository_status_count_event_data_t.LAYOUT.withName("repository_status_count"), MemoryLayout.paddingLayout(280)).withName("repository_status_count"),
+        MemoryLayout.structLayout(lore_repository_status_summary_event_data_t.LAYOUT.withName("repository_status_summary"), MemoryLayout.paddingLayout(240)).withName("repository_status_summary"),
+        MemoryLayout.structLayout(lore_repository_store_immutable_query_event_data_t.LAYOUT.withName("repository_store_immutable_query"), MemoryLayout.paddingLayout(216)).withName("repository_store_immutable_query"),
+        MemoryLayout.structLayout(lore_revision_commit_begin_event_data_t.LAYOUT.withName("revision_commit_begin"), MemoryLayout.paddingLayout(292)).withName("revision_commit_begin"),
+        MemoryLayout.structLayout(lore_revision_commit_progress_event_data_t.LAYOUT.withName("revision_commit_progress"), MemoryLayout.paddingLayout(216)).withName("revision_commit_progress"),
+        MemoryLayout.structLayout(lore_revision_commit_end_event_data_t.LAYOUT.withName("revision_commit_end"), MemoryLayout.paddingLayout(216)).withName("revision_commit_end"),
+        MemoryLayout.structLayout(lore_revision_commit_revision_event_data_t.LAYOUT.withName("revision_commit_revision"), MemoryLayout.paddingLayout(160)).withName("revision_commit_revision"),
+        MemoryLayout.structLayout(lore_revision_info_event_data_t.LAYOUT.withName("revision_info"), MemoryLayout.paddingLayout(176)).withName("revision_info"),
+        MemoryLayout.structLayout(lore_revision_info_delta_event_data_t.LAYOUT.withName("revision_info_delta"), MemoryLayout.paddingLayout(248)).withName("revision_info_delta"),
+        MemoryLayout.structLayout(lore_revision_diff_file_event_data_t.LAYOUT.withName("revision_diff_file"), MemoryLayout.paddingLayout(160)).withName("revision_diff_file"),
+        MemoryLayout.structLayout(lore_revision_find_event_data_t.LAYOUT.withName("revision_find"), MemoryLayout.paddingLayout(264)).withName("revision_find"),
+        MemoryLayout.structLayout(lore_revision_history_event_data_t.LAYOUT.withName("revision_history"), MemoryLayout.paddingLayout(264)).withName("revision_history"),
+        MemoryLayout.structLayout(lore_revision_history_entry_event_data_t.LAYOUT.withName("revision_history_entry"), MemoryLayout.paddingLayout(192)).withName("revision_history_entry"),
+        MemoryLayout.structLayout(lore_revision_restore_file_begin_event_data_t.LAYOUT.withName("revision_restore_file_begin"), MemoryLayout.paddingLayout(288)).withName("revision_restore_file_begin"),
+        MemoryLayout.structLayout(lore_revision_restore_file_event_data_t.LAYOUT.withName("revision_restore_file"), MemoryLayout.paddingLayout(256)).withName("revision_restore_file"),
+        MemoryLayout.structLayout(lore_revision_restore_file_end_event_data_t.LAYOUT.withName("revision_restore_file_end"), MemoryLayout.paddingLayout(288)).withName("revision_restore_file_end"),
+        MemoryLayout.structLayout(lore_revision_restore_fragment_begin_event_data_t.LAYOUT.withName("revision_restore_fragment_begin"), MemoryLayout.paddingLayout(288)).withName("revision_restore_fragment_begin"),
+        MemoryLayout.structLayout(lore_revision_restore_fragment_progress_event_data_t.LAYOUT.withName("revision_restore_fragment_progress"), MemoryLayout.paddingLayout(280)).withName("revision_restore_fragment_progress"),
+        MemoryLayout.structLayout(lore_revision_restore_fragment_end_event_data_t.LAYOUT.withName("revision_restore_fragment_end"), MemoryLayout.paddingLayout(288)).withName("revision_restore_fragment_end"),
+        MemoryLayout.structLayout(lore_revision_restore_revision_event_data_t.LAYOUT.withName("revision_restore_revision"), MemoryLayout.paddingLayout(256)).withName("revision_restore_revision"),
+        MemoryLayout.structLayout(lore_revision_restore_sync_begin_event_data_t.LAYOUT.withName("revision_restore_sync_begin"), MemoryLayout.paddingLayout(288)).withName("revision_restore_sync_begin"),
+        MemoryLayout.structLayout(lore_revision_restore_sync_end_event_data_t.LAYOUT.withName("revision_restore_sync_end"), MemoryLayout.paddingLayout(288)).withName("revision_restore_sync_end"),
+        MemoryLayout.structLayout(lore_revision_resolve_event_data_t.LAYOUT.withName("revision_resolve"), MemoryLayout.paddingLayout(208)).withName("revision_resolve"),
+        MemoryLayout.structLayout(lore_revision_sync_target_event_data_t.LAYOUT.withName("revision_sync_target"), MemoryLayout.paddingLayout(144)).withName("revision_sync_target"),
+        MemoryLayout.structLayout(lore_revision_sync_file_event_data_t.LAYOUT.withName("revision_sync_file"), MemoryLayout.paddingLayout(264)).withName("revision_sync_file"),
+        MemoryLayout.structLayout(lore_revision_sync_progress_event_data_t.LAYOUT.withName("revision_sync_progress"), MemoryLayout.paddingLayout(224)).withName("revision_sync_progress"),
+        MemoryLayout.structLayout(lore_revision_sync_revision_event_data_t.LAYOUT.withName("revision_sync_revision"), MemoryLayout.paddingLayout(232)).withName("revision_sync_revision"),
+        MemoryLayout.structLayout(lore_revision_bisect_event_data_t.LAYOUT.withName("revision_bisect"), MemoryLayout.paddingLayout(264)).withName("revision_bisect"),
+        MemoryLayout.structLayout(lore_notification_branch_created_event_data_t.LAYOUT.withName("notification_branch_created"), MemoryLayout.paddingLayout(280)).withName("notification_branch_created"),
+        MemoryLayout.structLayout(lore_notification_branch_deleted_event_data_t.LAYOUT.withName("notification_branch_deleted"), MemoryLayout.paddingLayout(280)).withName("notification_branch_deleted"),
+        MemoryLayout.structLayout(lore_notification_branch_pushed_event_data_t.LAYOUT.withName("notification_branch_pushed"), MemoryLayout.paddingLayout(224)).withName("notification_branch_pushed"),
+        MemoryLayout.structLayout(lore_notification_resource_locked_event_data_t.LAYOUT.withName("notification_resource_locked"), MemoryLayout.paddingLayout(248)).withName("notification_resource_locked"),
+        MemoryLayout.structLayout(lore_notification_resource_unlocked_event_data_t.LAYOUT.withName("notification_resource_unlocked"), MemoryLayout.paddingLayout(248)).withName("notification_resource_unlocked"),
+        MemoryLayout.structLayout(lore_notification_subscribed_event_data_t.LAYOUT.withName("notification_subscribed"), MemoryLayout.paddingLayout(280)).withName("notification_subscribed"),
+        MemoryLayout.structLayout(lore_notification_unsubscribed_event_data_t.LAYOUT.withName("notification_unsubscribed"), MemoryLayout.paddingLayout(280)).withName("notification_unsubscribed"),
+        MemoryLayout.structLayout(lore_shared_store_create_event_data_t.LAYOUT.withName("shared_store_create"), MemoryLayout.paddingLayout(280)).withName("shared_store_create"),
+        MemoryLayout.structLayout(lore_shared_store_info_event_data_t.LAYOUT.withName("shared_store_info"), MemoryLayout.paddingLayout(240)).withName("shared_store_info"),
+        MemoryLayout.structLayout(lore_shared_store_list_event_data_t.LAYOUT.withName("shared_store_list"), MemoryLayout.paddingLayout(280)).withName("shared_store_list"),
+        MemoryLayout.structLayout(lore_link_staged_entry_event_data_t.LAYOUT.withName("link_staged_entry"), MemoryLayout.paddingLayout(256)).withName("link_staged_entry"),
+        MemoryLayout.structLayout(lore_storage_opened_event_data_t.LAYOUT.withName("storage_opened"), MemoryLayout.paddingLayout(288)).withName("storage_opened"),
+        MemoryLayout.structLayout(lore_storage_put_item_complete_event_data_t.LAYOUT.withName("storage_put_item_complete"), MemoryLayout.paddingLayout(192)).withName("storage_put_item_complete"),
+        MemoryLayout.structLayout(lore_storage_get_header_event_data_t.LAYOUT.withName("storage_get_header"), MemoryLayout.paddingLayout(232)).withName("storage_get_header"),
+        MemoryLayout.structLayout(lore_storage_get_data_event_data_t.LAYOUT.withName("storage_get_data"), MemoryLayout.paddingLayout(216)).withName("storage_get_data"),
+        MemoryLayout.structLayout(lore_storage_get_item_complete_event_data_t.LAYOUT.withName("storage_get_item_complete"), MemoryLayout.paddingLayout(200)).withName("storage_get_item_complete"),
+        MemoryLayout.structLayout(lore_storage_get_metadata_item_complete_event_data_t.LAYOUT.withName("storage_get_metadata_item_complete"), MemoryLayout.paddingLayout(184)).withName("storage_get_metadata_item_complete"),
+        MemoryLayout.structLayout(lore_storage_copy_item_complete_event_data_t.LAYOUT.withName("storage_copy_item_complete"), MemoryLayout.paddingLayout(152)).withName("storage_copy_item_complete"),
+        MemoryLayout.structLayout(lore_storage_obliterate_item_complete_event_data_t.LAYOUT.withName("storage_obliterate_item_complete"), MemoryLayout.paddingLayout(192)).withName("storage_obliterate_item_complete"),
+        MemoryLayout.structLayout(lore_storage_upload_item_complete_event_data_t.LAYOUT.withName("storage_upload_item_complete"), MemoryLayout.paddingLayout(192)).withName("storage_upload_item_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_loaded_event_data_t.LAYOUT.withName("revision_tree_loaded"), MemoryLayout.paddingLayout(288)).withName("revision_tree_loaded"),
+        MemoryLayout.structLayout(lore_revision_tree_resolve_path_complete_event_data_t.LAYOUT.withName("revision_tree_resolve_path_complete"), MemoryLayout.paddingLayout(232)).withName("revision_tree_resolve_path_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_child_event_data_t.LAYOUT.withName("revision_tree_child"), MemoryLayout.paddingLayout(184)).withName("revision_tree_child"),
+        MemoryLayout.structLayout(lore_revision_tree_node_info_event_data_t.LAYOUT.withName("revision_tree_node_info"), MemoryLayout.paddingLayout(120)).withName("revision_tree_node_info"),
+        MemoryLayout.structLayout(lore_revision_tree_node_path_event_data_t.LAYOUT.withName("revision_tree_node_path"), MemoryLayout.paddingLayout(216)).withName("revision_tree_node_path"),
+        MemoryLayout.structLayout(lore_revision_tree_add_complete_event_data_t.LAYOUT.withName("revision_tree_add_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_add_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_delete_complete_event_data_t.LAYOUT.withName("revision_tree_delete_complete"), MemoryLayout.paddingLayout(272)).withName("revision_tree_delete_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_modify_complete_event_data_t.LAYOUT.withName("revision_tree_modify_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_modify_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_move_complete_event_data_t.LAYOUT.withName("revision_tree_move_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_move_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_metadata_set_complete_event_data_t.LAYOUT.withName("revision_tree_metadata_set_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_metadata_set_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_metadata_get_complete_event_data_t.LAYOUT.withName("revision_tree_metadata_get_complete"), MemoryLayout.paddingLayout(208)).withName("revision_tree_metadata_get_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_commit_complete_event_data_t.LAYOUT.withName("revision_tree_commit_complete"), MemoryLayout.paddingLayout(216)).withName("revision_tree_commit_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_close_complete_event_data_t.LAYOUT.withName("revision_tree_close_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_close_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_list_children_begin_event_data_t.LAYOUT.withName("revision_tree_list_children_begin"), MemoryLayout.paddingLayout(232)).withName("revision_tree_list_children_begin"),
+        MemoryLayout.structLayout(lore_revision_tree_info_event_data_t.LAYOUT.withName("revision_tree_info"), MemoryLayout.paddingLayout(144)).withName("revision_tree_info"),
+        MemoryLayout.structLayout(lore_storage_mutable_load_item_complete_event_data_t.LAYOUT.withName("storage_mutable_load_item_complete"), MemoryLayout.paddingLayout(216)).withName("storage_mutable_load_item_complete"),
+        MemoryLayout.structLayout(lore_storage_mutable_store_item_complete_event_data_t.LAYOUT.withName("storage_mutable_store_item_complete"), MemoryLayout.paddingLayout(248)).withName("storage_mutable_store_item_complete"),
+        MemoryLayout.structLayout(lore_storage_mutable_compare_and_swap_item_complete_event_data_t.LAYOUT.withName("storage_mutable_compare_and_swap_item_complete"), MemoryLayout.paddingLayout(216)).withName("storage_mutable_compare_and_swap_item_complete"),
+        MemoryLayout.structLayout(lore_storage_mutable_list_entry_event_data_t.LAYOUT.withName("storage_mutable_list_entry"), MemoryLayout.paddingLayout(224)).withName("storage_mutable_list_entry"),
+        MemoryLayout.structLayout(lore_storage_mutable_list_item_complete_event_data_t.LAYOUT.withName("storage_mutable_list_item_complete"), MemoryLayout.paddingLayout(248)).withName("storage_mutable_list_item_complete"),
+        MemoryLayout.structLayout(lore_eviction_begin_event_data_t.LAYOUT.withName("eviction_begin"), MemoryLayout.paddingLayout(288)).withName("eviction_begin"),
+        MemoryLayout.structLayout(lore_eviction_progress_event_data_t.LAYOUT.withName("eviction_progress"), MemoryLayout.paddingLayout(288)).withName("eviction_progress"),
+        MemoryLayout.structLayout(lore_eviction_end_event_data_t.LAYOUT.withName("eviction_end"), MemoryLayout.paddingLayout(288)).withName("eviction_end"),
+        MemoryLayout.structLayout(lore_compaction_begin_event_data_t.LAYOUT.withName("compaction_begin"), MemoryLayout.paddingLayout(288)).withName("compaction_begin"),
+        MemoryLayout.structLayout(lore_compaction_progress_event_data_t.LAYOUT.withName("compaction_progress"), MemoryLayout.paddingLayout(288)).withName("compaction_progress"),
+        MemoryLayout.structLayout(lore_compaction_end_event_data_t.LAYOUT.withName("compaction_end"), MemoryLayout.paddingLayout(288)).withName("compaction_end"),
+        MemoryLayout.structLayout(lore_revision_tree_batch_complete_event_data_t.LAYOUT.withName("revision_tree_batch_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_batch_complete"),
+        MemoryLayout.structLayout(lore_revision_tree_metadata_clear_complete_event_data_t.LAYOUT.withName("revision_tree_metadata_clear_complete"), MemoryLayout.paddingLayout(280)).withName("revision_tree_metadata_clear_complete"),
         lore_revision_commit_stats_event_data_t.LAYOUT.withName("revision_commit_stats"),
-        MemoryLayout.structLayout(lore_branch_push_stats_event_data_t.LAYOUT.withName("branch_push_stats"), MemoryLayout.paddingLayout(248)).withName("branch_push_stats"),
-        MemoryLayout.structLayout(lore_service_status_event_data_t.LAYOUT.withName("service_status"), MemoryLayout.paddingLayout(232)).withName("service_status"),
-        MemoryLayout.structLayout(lore_service_message_event_data_t.LAYOUT.withName("service_message"), MemoryLayout.paddingLayout(248)).withName("service_message"),
-        MemoryLayout.structLayout(lore_auth_pending_event_data_t.LAYOUT.withName("auth_pending"), MemoryLayout.paddingLayout(248)).withName("auth_pending"),
-        MemoryLayout.structLayout(lore_storage_get_fragment_event_data_t.LAYOUT.withName("storage_get_fragment"), MemoryLayout.paddingLayout(176)).withName("storage_get_fragment"),
-        MemoryLayout.structLayout(lore_file_audit_event_data_t.LAYOUT.withName("file_audit"), MemoryLayout.paddingLayout(212)).withName("file_audit"),
-        MemoryLayout.structLayout(lore_repository_instance_delete_begin_event_data_t.LAYOUT.withName("repository_instance_delete_begin"), MemoryLayout.paddingLayout(232)).withName("repository_instance_delete_begin"),
-        MemoryLayout.structLayout(lore_repository_instance_delete_progress_event_data_t.LAYOUT.withName("repository_instance_delete_progress"), MemoryLayout.paddingLayout(268)).withName("repository_instance_delete_progress"),
-        MemoryLayout.structLayout(lore_repository_instance_delete_complete_event_data_t.LAYOUT.withName("repository_instance_delete_complete"), MemoryLayout.paddingLayout(256)).withName("repository_instance_delete_complete"),
-        MemoryLayout.structLayout(lore_repository_instance_move_begin_event_data_t.LAYOUT.withName("repository_instance_move_begin"), MemoryLayout.paddingLayout(224)).withName("repository_instance_move_begin"),
-        MemoryLayout.structLayout(lore_repository_instance_move_complete_event_data_t.LAYOUT.withName("repository_instance_move_complete"), MemoryLayout.paddingLayout(240)).withName("repository_instance_move_complete"),
-        MemoryLayout.structLayout(lore_repository_instance_clone_begin_event_data_t.LAYOUT.withName("repository_instance_clone_begin"), MemoryLayout.paddingLayout(144)).withName("repository_instance_clone_begin"),
-        MemoryLayout.structLayout(lore_repository_instance_clone_progress_event_data_t.LAYOUT.withName("repository_instance_clone_progress"), MemoryLayout.paddingLayout(224)).withName("repository_instance_clone_progress"),
-        MemoryLayout.structLayout(lore_repository_instance_clone_complete_event_data_t.LAYOUT.withName("repository_instance_clone_complete"), MemoryLayout.paddingLayout(216)).withName("repository_instance_clone_complete"),
+        MemoryLayout.structLayout(lore_branch_push_stats_event_data_t.LAYOUT.withName("branch_push_stats"), MemoryLayout.paddingLayout(272)).withName("branch_push_stats"),
+        MemoryLayout.structLayout(lore_service_status_event_data_t.LAYOUT.withName("service_status"), MemoryLayout.paddingLayout(184)).withName("service_status"),
+        MemoryLayout.structLayout(lore_service_message_event_data_t.LAYOUT.withName("service_message"), MemoryLayout.paddingLayout(272)).withName("service_message"),
+        MemoryLayout.structLayout(lore_auth_pending_event_data_t.LAYOUT.withName("auth_pending"), MemoryLayout.paddingLayout(272)).withName("auth_pending"),
+        MemoryLayout.structLayout(lore_storage_get_fragment_event_data_t.LAYOUT.withName("storage_get_fragment"), MemoryLayout.paddingLayout(200)).withName("storage_get_fragment"),
+        MemoryLayout.structLayout(lore_file_audit_event_data_t.LAYOUT.withName("file_audit"), MemoryLayout.paddingLayout(236)).withName("file_audit"),
+        MemoryLayout.structLayout(lore_repository_instance_delete_begin_event_data_t.LAYOUT.withName("repository_instance_delete_begin"), MemoryLayout.paddingLayout(256)).withName("repository_instance_delete_begin"),
+        MemoryLayout.structLayout(lore_repository_instance_delete_progress_event_data_t.LAYOUT.withName("repository_instance_delete_progress"), MemoryLayout.paddingLayout(292)).withName("repository_instance_delete_progress"),
+        MemoryLayout.structLayout(lore_repository_instance_delete_complete_event_data_t.LAYOUT.withName("repository_instance_delete_complete"), MemoryLayout.paddingLayout(280)).withName("repository_instance_delete_complete"),
+        MemoryLayout.structLayout(lore_repository_instance_move_begin_event_data_t.LAYOUT.withName("repository_instance_move_begin"), MemoryLayout.paddingLayout(248)).withName("repository_instance_move_begin"),
+        MemoryLayout.structLayout(lore_repository_instance_move_complete_event_data_t.LAYOUT.withName("repository_instance_move_complete"), MemoryLayout.paddingLayout(264)).withName("repository_instance_move_complete"),
+        MemoryLayout.structLayout(lore_repository_instance_clone_begin_event_data_t.LAYOUT.withName("repository_instance_clone_begin"), MemoryLayout.paddingLayout(168)).withName("repository_instance_clone_begin"),
+        MemoryLayout.structLayout(lore_repository_instance_clone_progress_event_data_t.LAYOUT.withName("repository_instance_clone_progress"), MemoryLayout.paddingLayout(248)).withName("repository_instance_clone_progress"),
+        MemoryLayout.structLayout(lore_repository_instance_clone_complete_event_data_t.LAYOUT.withName("repository_instance_clone_complete"), MemoryLayout.paddingLayout(240)).withName("repository_instance_clone_complete"),
+        MemoryLayout.structLayout(lore_revision_graph_branch_event_data_t.LAYOUT.withName("revision_graph_branch"), MemoryLayout.paddingLayout(152)).withName("revision_graph_branch"),
+        MemoryLayout.structLayout(lore_revision_graph_instance_event_data_t.LAYOUT.withName("revision_graph_instance"), MemoryLayout.paddingLayout(192)).withName("revision_graph_instance"),
+        MemoryLayout.structLayout(lore_revision_graph_revision_event_data_t.LAYOUT.withName("revision_graph_revision"), MemoryLayout.paddingLayout(224)).withName("revision_graph_revision"),
+        MemoryLayout.structLayout(lore_revision_graph_location_complete_event_data_t.LAYOUT.withName("revision_graph_location_complete"), MemoryLayout.paddingLayout(232)).withName("revision_graph_location_complete"),
+        MemoryLayout.structLayout(lore_revision_graph_branch_metadata_event_data_t.LAYOUT.withName("revision_graph_branch_metadata"), MemoryLayout.paddingLayout(192)).withName("revision_graph_branch_metadata"),
+        MemoryLayout.structLayout(lore_revision_graph_branch_synced_event_data_t.LAYOUT.withName("revision_graph_branch_synced"), MemoryLayout.paddingLayout(208)).withName("revision_graph_branch_synced"),
+        MemoryLayout.structLayout(lore_branch_merge_link_pin_conflict_event_data_t.LAYOUT.withName("branch_merge_link_pin_conflict"), MemoryLayout.paddingLayout(88)).withName("branch_merge_link_pin_conflict"),
+        MemoryLayout.structLayout(lore_branch_merge_link_pin_resolved_event_data_t.LAYOUT.withName("branch_merge_link_pin_resolved"), MemoryLayout.paddingLayout(272)).withName("branch_merge_link_pin_resolved"),
+        MemoryLayout.structLayout(lore_storage_put_stats_event_data_t.LAYOUT.withName("storage_put_stats"), MemoryLayout.paddingLayout(64)).withName("storage_put_stats"),
+        MemoryLayout.structLayout(lore_revision_graph_branch_pushed_event_data_t.LAYOUT.withName("revision_graph_branch_pushed"), MemoryLayout.paddingLayout(160)).withName("revision_graph_branch_pushed"),
+        MemoryLayout.structLayout(lore_scope_event_data_t.LAYOUT.withName("scope_create"), MemoryLayout.paddingLayout(232)).withName("scope_create"),
+        MemoryLayout.structLayout(lore_scope_event_data_t.LAYOUT.withName("scope_info"), MemoryLayout.paddingLayout(232)).withName("scope_info"),
+        MemoryLayout.structLayout(lore_scope_event_data_t.LAYOUT.withName("scope_rename"), MemoryLayout.paddingLayout(232)).withName("scope_rename"),
+        MemoryLayout.structLayout(lore_scope_event_data_t.LAYOUT.withName("scope_archive"), MemoryLayout.paddingLayout(232)).withName("scope_archive"),
+        MemoryLayout.structLayout(lore_branch_scope_event_data_t.LAYOUT.withName("branch_scope"), MemoryLayout.paddingLayout(240)).withName("branch_scope"),
+        MemoryLayout.structLayout(lore_notification_repository_renamed_event_data_t.LAYOUT.withName("notification_repository_renamed"), MemoryLayout.paddingLayout(248)).withName("notification_repository_renamed"),
+        MemoryLayout.structLayout(lore_file_unmergeable_event_data_t.LAYOUT.withName("file_unmergeable"), MemoryLayout.paddingLayout(272)).withName("file_unmergeable"),
     ).withName("union"),
     ).withName("lore_event_t") as StructLayout
 
@@ -4522,7 +4750,7 @@ object lore_event_t {
 
     const val OFFSET_union: Long = 8L
     fun union(struct: MemorySegment): MemorySegment =
-        struct.asSlice(OFFSET_union, 272L)
+        struct.asSlice(OFFSET_union, 296L)
 }
 
 /**
@@ -5357,11 +5585,13 @@ object lore_file_diff_event_data_t {
  * Arguments for marking files dirty in the staged state (add/modify/delete inferred from filesystem).
  */
 object lore_file_dirty_args_t {
-    const val SIZE: Long = 16L
+    const val SIZE: Long = 24L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         lore_string_array_t.LAYOUT.withName("paths"),
+        ValueLayout.JAVA_BYTE.withName("check_dirty"),
+        MemoryLayout.paddingLayout(7),
     ).withName("lore_file_dirty_args_t") as StructLayout
 
     /**
@@ -5370,6 +5600,21 @@ object lore_file_dirty_args_t {
     const val OFFSET_paths: Long = 0L
     fun paths(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_paths, 16L)
+
+    /**
+     * Marks a file the current revision holds only where its name as the file system spells it
+     * differs from the name Lore holds for it, a rename marked with `lore dirty move` included,
+     * its size or its mode from that revision, or its modified time from its modified-time record.
+     * A file that matches has its dirty mark cleared, unless it is staged or marked moved, or lies
+     * in a folder of a linked repository that another link also mounts. No content is read, so a
+     * file with no record, or of a FUSE instance, is marked.
+     */
+    const val OFFSET_check_dirty: Long = 16L
+    fun check_dirty(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_check_dirty)
+    fun check_dirty(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_check_dirty, value)
+    }
 }
 
 /**
@@ -5778,7 +6023,7 @@ object lore_file_info_args_t {
  * Data for the event reporting information about a single file or directory.
  */
 object lore_file_info_event_data_t {
-    const val SIZE: Long = 128L
+    const val SIZE: Long = 192L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -5796,10 +6041,13 @@ object lore_file_info_event_data_t {
         ValueLayout.JAVA_LONG.withName("local_size"),
         lore_hash_t.LAYOUT.withName("local_hash"),
         ValueLayout.JAVA_LONG.withName("filter_size"),
+        lore_string_t.LAYOUT.withName("link_path"),
+        lore_partition_t.LAYOUT.withName("link_repository"),
+        lore_hash_t.LAYOUT.withName("link_revision"),
     ).withName("lore_file_info_event_data_t") as StructLayout
 
     /**
-     * Path of the file or directory.
+     * Path of the file or directory, spelled as its tree holds it, or as requested inside a link.
      */
     const val OFFSET_path: Long = 0L
     fun path(struct: MemorySegment): MemorySegment =
@@ -5880,7 +6128,8 @@ object lore_file_info_event_data_t {
     }
 
     /**
-     * File mode bits.
+     * File mode bits 0 to 12, the caller's, of which Lore reads bit 0 as the executable bit.
+     * Bits 13 to 15, which Lore reserves, read as zero.
      */
     const val OFFSET_mode: Long = 70L
     fun mode(struct: MemorySegment): Short =
@@ -5925,6 +6174,28 @@ object lore_file_info_event_data_t {
     fun filter_size(struct: MemorySegment, value: Long) {
         struct.set(ValueLayout.JAVA_LONG, OFFSET_filter_size, value)
     }
+
+    /**
+     * Mount of the innermost link the entry is in or is, empty outside a link.
+     */
+    const val OFFSET_link_path: Long = 128L
+    fun link_path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_link_path, 16L)
+
+    /**
+     * Repository that link mounts, zero outside a link.
+     */
+    const val OFFSET_link_repository: Long = 144L
+    fun link_repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_link_repository, 16L)
+
+    /**
+     * Revision that link pins in the tree the entry is read from, the staged tree for an added
+     * entry; zero outside a link.
+     */
+    const val OFFSET_link_revision: Long = 160L
+    fun link_revision(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_link_revision, 32L)
 }
 
 /**
@@ -6038,7 +6309,9 @@ object lore_file_metadata_set_args_t {
         struct.asSlice(OFFSET_keys, 16L)
 
     /**
-     * An array of values
+     * An array of values. A value with the format
+     * `LORE_METADATA_TYPE_BINARY` is the UTF-8 path of a file: Lore stores the file's content and
+     * records its address as a `LORE_METADATA_TYPE_ADDRESS` value
      */
     const val OFFSET_values: Long = 32L
     fun values(struct: MemorySegment): MemorySegment =
@@ -6345,7 +6618,8 @@ object lore_file_reset_to_last_merged_args_t {
         struct.asSlice(OFFSET_paths, 16L)
 
     /**
-     * Branch whose last merged revision to reset to
+     * Branch whose last merge to reset to: a branch the current branch was created from, or one
+     * created from the current branch
      */
     const val OFFSET_branch: Long = 16L
     fun branch(struct: MemorySegment): MemorySegment =
@@ -6568,7 +6842,9 @@ object lore_file_stage_end_event_data_t {
 }
 
 /**
- * Data for the event emitted for each file affected by a stage operation.
+ * Data for the event emitted for each file affected by a stage operation. For a deleted
+ * directory, it is emitted for each file the view shows below it, and for none the view leaves
+ * out.
  */
 object lore_file_stage_file_event_data_t {
     const val SIZE: Long = 40L
@@ -6696,6 +6972,100 @@ object lore_file_stage_revision_event_data_t {
     const val OFFSET_revision: Long = 16L
     fun revision(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_revision, 32L)
+}
+
+/**
+ * One file's unmergeability, and what decided it, in the staged revision: for a file given a
+ * decision, the state the call leaves.
+ */
+object lore_file_unmergeable_event_data_t {
+    const val SIZE: Long = 24L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("path"),
+        ValueLayout.JAVA_BYTE.withName("unmergeable"),
+        MemoryLayout.paddingLayout(3),
+        ValueLayout.JAVA_INT.withName("source"),
+    ).withName("lore_file_unmergeable_event_data_t") as StructLayout
+
+    /**
+     * The file's path, relative to the repository root.
+     */
+    const val OFFSET_path: Long = 0L
+    fun path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_path, 16L)
+
+    /**
+     * Set where the file is unmergeable. Clear where it is mergeable, and where `source` says
+     * the extension list the file is left to can't be read.
+     */
+    const val OFFSET_unmergeable: Long = 16L
+    fun unmergeable(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_unmergeable)
+    fun unmergeable(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_unmergeable, value)
+    }
+
+    /**
+     * What decided it.
+     */
+    const val OFFSET_source: Long = 20L
+    fun source(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_source)
+    fun source(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_source, value)
+    }
+}
+
+/**
+ * Arguments for giving files an unmergeability decision.
+ */
+object lore_file_unmergeable_set_args_t {
+    const val SIZE: Long = 24L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_array_t.LAYOUT.withName("paths"),
+        ValueLayout.JAVA_INT.withName("decision"),
+        MemoryLayout.paddingLayout(4),
+    ).withName("lore_file_unmergeable_set_args_t") as StructLayout
+
+    /**
+     * Paths of the files, or of directories standing for every file below them
+     */
+    const val OFFSET_paths: Long = 0L
+    fun paths(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_paths, 16L)
+
+    /**
+     * The decision to give each file
+     */
+    const val OFFSET_decision: Long = 16L
+    fun decision(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_decision)
+    fun decision(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_decision, value)
+    }
+}
+
+/**
+ * Arguments for reporting the unmergeability of files.
+ */
+object lore_file_unmergeable_show_args_t {
+    const val SIZE: Long = 16L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_array_t.LAYOUT.withName("paths"),
+    ).withName("lore_file_unmergeable_show_args_t") as StructLayout
+
+    /**
+     * Paths of the files, or of directories standing for every file below them
+     */
+    const val OFFSET_paths: Long = 0L
+    fun paths(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_paths, 16L)
 }
 
 /**
@@ -7017,7 +7387,7 @@ object lore_filter_exclude_event_data_t {
  * - `data_content_bytes + no_payload_content_bytes == processed_content_bytes`.
  */
 object lore_fragment_stats_data_t {
-    const val SIZE: Long = 192L
+    const val SIZE: Long = 216L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -7045,6 +7415,9 @@ object lore_fragment_stats_data_t {
         ValueLayout.JAVA_LONG.withName("remote_already_durable"),
         ValueLayout.JAVA_LONG.withName("local_only_writes"),
         ValueLayout.JAVA_LONG.withName("remote_upload_failed"),
+        ValueLayout.JAVA_LONG.withName("remote_queries"),
+        ValueLayout.JAVA_LONG.withName("remote_query_hits"),
+        ValueLayout.JAVA_LONG.withName("remote_query_unsent_bytes"),
     ).withName("lore_fragment_stats_data_t") as StructLayout
 
     /**
@@ -7162,8 +7535,8 @@ object lore_fragment_stats_data_t {
 
     /**
      * Of `fragments_processed`, those that needed no payload, so none was
-     * prepared: the remote duplicated an association for them and the write did
-     * not ask for the payload to be cached locally.
+     * prepared: the remote duplicated an association for them or already held
+     * them, and the write did not ask for the payload to be cached locally.
      */
     const val OFFSET_no_payload_fragments: Long = 88L
     fun no_payload_fragments(struct: MemorySegment): Long =
@@ -7299,6 +7672,40 @@ object lore_fragment_stats_data_t {
     fun remote_upload_failed(struct: MemorySegment, value: Long) {
         struct.set(ValueLayout.JAVA_LONG, OFFSET_remote_upload_failed, value)
     }
+
+    /**
+     * Of `fragments_processed`, those the remote was asked about before their
+     * payload was prepared, the write having asked for that (`remote_query`).
+     */
+    const val OFFSET_remote_queries: Long = 192L
+    fun remote_queries(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_remote_queries)
+    fun remote_queries(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_remote_queries, value)
+    }
+
+    /**
+     * Of `remote_queries`, those the remote already held under this very
+     * address, so no payload was sent for them. They count toward
+     * `remote_already_durable` too.
+     */
+    const val OFFSET_remote_query_hits: Long = 200L
+    fun remote_query_hits(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_remote_query_hits)
+    fun remote_query_hits(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_remote_query_hits, value)
+    }
+
+    /**
+     * Payload bytes the remote holds for `remote_query_hits`, which the write
+     * did not send.
+     */
+    const val OFFSET_remote_query_unsent_bytes: Long = 208L
+    fun remote_query_unsent_bytes(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_remote_query_unsent_bytes)
+    fun remote_query_unsent_bytes(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_remote_query_unsent_bytes, value)
+    }
 }
 
 /**
@@ -7407,7 +7814,8 @@ object lore_global_args_t {
         ValueLayout.JAVA_BYTE.withName("search_nearest"),
         ValueLayout.JAVA_BYTE.withName("no_gc"),
         ValueLayout.JAVA_BYTE.withName("in_memory"),
-        MemoryLayout.paddingLayout(5),
+        ValueLayout.JAVA_BYTE.withName("no_background_flush"),
+        MemoryLayout.paddingLayout(4),
         ValueLayout.JAVA_LONG.withName("file_count_limit"),
         ValueLayout.JAVA_LONG.withName("file_size_limit"),
         ValueLayout.JAVA_LONG.withName("compress_task_limit"),
@@ -7420,12 +7828,13 @@ object lore_global_args_t {
         lore_string_t.LAYOUT.withName("identity_token"),
         lore_string_t.LAYOUT.withName("access_token"),
         ValueLayout.JAVA_INT.withName("stats"),
-        MemoryLayout.paddingLayout(4),
+        ValueLayout.JAVA_INT.withName("cancel_token"),
         ValueLayout.JAVA_LONG.withName("event_interval_ms"),
         ValueLayout.JAVA_INT.withName("auth_mode"),
         ValueLayout.JAVA_BYTE.withName("trust_remote"),
         ValueLayout.JAVA_BYTE.withName("fast_flush"),
-        MemoryLayout.paddingLayout(2),
+        ValueLayout.JAVA_BYTE.withName("no_block"),
+        MemoryLayout.paddingLayout(1),
     ).withName("lore_global_args_t") as StructLayout
 
     /**
@@ -7501,7 +7910,7 @@ object lore_global_args_t {
     }
 
     /**
-     * Dry run mode, only report what would have been changed and perform no changes to local file system
+     * Dry run mode, only report what would have been changed and perform no changes, locally or on the remote
      */
     const val OFFSET_dry_run: Long = 68L
     fun dry_run(struct: MemorySegment): Byte =
@@ -7560,6 +7969,25 @@ object lore_global_args_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_in_memory)
     fun in_memory(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_in_memory, value)
+    }
+
+    /**
+     * Leave the local stores' background index writes until the call ends: the delayed flushes
+     * of their changes, and the writes of eviction passes, which still run and evict in memory.
+     * The call's own flushes write as they do without it. The call writes what it held back
+     * before it completes, whether or not it fails, and a call that otherwise succeeds fails if
+     * that write fails. A storage handle opened with this holds the writes back until its close,
+     * whose flush writes them. In a process that serves several calls, such as the Lore service,
+     * a store holds back the background writes of every call on it while a call or handle that
+     * set this is active. If the process stops meanwhile, the index loses the changes held back:
+     * content fetched from the remote is fetched again, and content written locally stays in the
+     * packfiles unindexed until compaction reclaims it.
+     */
+    const val OFFSET_no_background_flush: Long = 83L
+    fun no_background_flush(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_no_background_flush)
+    fun no_background_flush(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_no_background_flush, value)
     }
 
     /**
@@ -7666,11 +8094,14 @@ object lore_global_args_t {
      * How much an operation reports about what it cost.
      * 
      * - `0` — no statistics event, and no per-fragment counters kept for one.
-     * - `1` — one statistics event when the operation finishes: per-action file
-     * counts, and the fragment, local-store and remote-store totals.
+     * - `1` — one statistics event when the operation finishes: a commit reports
+     * per-action file counts and the fragment, local-store and remote-store
+     * totals, a storage put or upload call its item counts and the same totals,
+     * and a push the fragments it deduplicated, copied and put.
      * - `2` — also a `FragmentWrite` event per stored fragment, which describes
      * the shape of what was written rather than its sums. One event per
-     * fragment is the cost of this level.
+     * fragment is the cost of this level. A storage put or upload call sends
+     * none, so this level reports for it what level `1` does.
      * 
      * A level above the highest known behaves as the highest known.
      */
@@ -7679,6 +8110,17 @@ object lore_global_args_t {
         struct.get(ValueLayout.JAVA_INT, OFFSET_stats)
     fun stats(struct: MemorySegment, value: Int) {
         struct.set(ValueLayout.JAVA_INT, OFFSET_stats, value)
+    }
+
+    /**
+     * The token that cancels this call, from `lore_cancel_token_create`. With zero, or a value
+     * that names no token, only `lore_shutdown` cancels the call.
+     */
+    const val OFFSET_cancel_token: Long = 172L
+    fun cancel_token(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_cancel_token)
+    fun cancel_token(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_cancel_token, value)
     }
 
     /**
@@ -7732,6 +8174,20 @@ object lore_global_args_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_fast_flush)
     fun fast_flush(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_fast_flush, value)
+    }
+
+    /**
+     * Fail at once with `LORE_ERROR_CODE_WOULD_BLOCK` where opening the instance would wait for
+     * another command or process using it; retry later. Once the instance is open, the call runs
+     * as without it. A write call also fails while an earlier write call of its process on the
+     * instance still flushes after completing, where that call changed the modified times the
+     * instance records. Any non-zero value fails rather than waits.
+     */
+    const val OFFSET_no_block: Long = 190L
+    fun no_block(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_no_block)
+    fun no_block(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_no_block, value)
     }
 }
 
@@ -8172,7 +8628,7 @@ object lore_link_add_args_t {
     ).withName("lore_link_add_args_t") as StructLayout
 
     /**
-     * Link repository URL
+     * Name, ID or URL of a repository on this repository's remote
      */
     const val OFFSET_link: Long = 0L
     fun link(struct: MemorySegment): MemorySegment =
@@ -8324,12 +8780,11 @@ object lore_link_change_event_data_t {
 }
 
 /**
- * Data for an event describing a single link in a repository. Carries the
- * branch identifier rather than its name; a consumer that wants the name
- * resolves it, so listing links costs no branch metadata reads.
+ * Data for an event describing a single link in a repository and the branch it
+ * reads.
  */
 object lore_link_entry_event_data_t {
-    const val SIZE: Long = 120L
+    const val SIZE: Long = 136L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -8345,6 +8800,7 @@ object lore_link_entry_event_data_t {
         lore_hash_t.LAYOUT.withName("revision"),
         MemoryLayout.paddingLayout(3),
         ValueLayout.JAVA_INT.withName("flags"),
+        lore_string_t.LAYOUT.withName("branch_name"),
     ).withName("lore_link_entry_event_data_t") as StructLayout
 
     /**
@@ -8422,6 +8878,13 @@ object lore_link_entry_event_data_t {
     fun flags(struct: MemorySegment, value: Int) {
         struct.set(ValueLayout.JAVA_INT, OFFSET_flags, value)
     }
+
+    /**
+     * Name of `branch` in the linked repository, empty where it cannot be read.
+     */
+    const val OFFSET_branch_name: Long = 120L
+    fun branch_name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch_name, 16L)
 }
 
 /**
@@ -8448,7 +8911,7 @@ object lore_link_info_args_t {
  * reports, plus the state only `link info` gathers.
  */
 object lore_link_info_event_data_t {
-    const val SIZE: Long = 168L
+    const val SIZE: Long = 184L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -8464,20 +8927,21 @@ object lore_link_info_event_data_t {
      */
     const val OFFSET_entry: Long = 0L
     fun entry(struct: MemorySegment): MemorySegment =
-        struct.asSlice(OFFSET_entry, 120L)
+        struct.asSlice(OFFSET_entry, 136L)
 
     /**
-     * Hash of the remote latest revision of the pinned branch, zero when the
-     * remote was not consulted.
+     * Hash of the remote latest revision of the branch the link reads, zero when
+     * the remote was not consulted. Where the linked repository lacks the branch a
+     * link follows, that is the nearest branch it came from that the repository holds.
      */
-    const val OFFSET_remote_revision: Long = 120L
+    const val OFFSET_remote_revision: Long = 136L
     fun remote_revision(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_remote_revision, 32L)
 
     /**
      * Staged change to the link itself.
      */
-    const val OFFSET_staged_state: Long = 152L
+    const val OFFSET_staged_state: Long = 168L
     fun staged_state(struct: MemorySegment): Int =
         struct.get(ValueLayout.JAVA_INT, OFFSET_staged_state)
     fun staged_state(struct: MemorySegment, value: Int) {
@@ -8487,7 +8951,7 @@ object lore_link_info_event_data_t {
     /**
      * Number of staged files inside the linked repository.
      */
-    const val OFFSET_staged_file_count: Long = 160L
+    const val OFFSET_staged_file_count: Long = 176L
     fun staged_file_count(struct: MemorySegment): Long =
         struct.get(ValueLayout.JAVA_LONG, OFFSET_staged_file_count)
     fun staged_file_count(struct: MemorySegment, value: Long) {
@@ -8531,6 +8995,61 @@ object lore_link_list_staged_args_t {
     fun _unused(struct: MemorySegment, value: Int) {
         struct.set(ValueLayout.JAVA_INT, OFFSET__unused, value)
     }
+}
+
+/**
+ * One side of a link row the two branches disagree on.
+ */
+object lore_link_pin_side_data_t {
+    const val SIZE: Long = 88L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_hash_t.LAYOUT.withName("revision"),
+        ValueLayout.JAVA_INT.withName("flags"),
+        MemoryLayout.paddingLayout(4),
+        lore_string_t.LAYOUT.withName("source_path"),
+        lore_string_t.LAYOUT.withName("message"),
+    ).withName("lore_link_pin_side_data_t") as StructLayout
+
+    /**
+     * The branch the row resolves to.
+     */
+    const val OFFSET_branch: Long = 0L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * The revision the row pins.
+     */
+    const val OFFSET_revision: Long = 16L
+    fun revision(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_revision, 32L)
+
+    /**
+     * The row's flags: `1` where the link does not follow the parent's branches.
+     */
+    const val OFFSET_flags: Long = 48L
+    fun flags(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_flags)
+    fun flags(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_flags, value)
+    }
+
+    /**
+     * The path in the linked repository the row mounts, empty when it cannot be read.
+     */
+    const val OFFSET_source_path: Long = 56L
+    fun source_path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_source_path, 16L)
+
+    /**
+     * Message of the revision the row pins, empty when it cannot be read.
+     */
+    const val OFFSET_message: Long = 72L
+    fun message(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_message, 16L)
 }
 
 /**
@@ -8791,7 +9310,7 @@ object lore_lock_file_query_event_data_t {
         struct.asSlice(OFFSET_owner, 16L)
 
     /**
-     * Timestamp recorded when the lock was acquired.
+     * Lock acquisition time in milliseconds since the Unix epoch, or zero if unavailable.
      */
     const val OFFSET_locked_at: Long = 48L
     fun locked_at(struct: MemorySegment): Long =
@@ -8974,7 +9493,7 @@ object lore_lock_file_status_event_data_t {
         struct.asSlice(OFFSET_owner, 16L)
 
     /**
-     * Timestamp recorded when the lock was acquired.
+     * Lock acquisition time in milliseconds since the Unix epoch, or zero if unavailable.
      */
     const val OFFSET_locked_at: Long = 32L
     fun locked_at(struct: MemorySegment): Long =
@@ -9371,6 +9890,42 @@ object lore_notification_branch_pushed_event_data_t {
 }
 
 /**
+ * Data for a notification that a repository was renamed.
+ */
+object lore_notification_repository_renamed_event_data_t {
+    const val SIZE: Long = 48L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("name"),
+        lore_string_t.LAYOUT.withName("previous_name"),
+        lore_string_t.LAYOUT.withName("user_id"),
+    ).withName("lore_notification_repository_renamed_event_data_t") as StructLayout
+
+    /**
+     * Name of the repository after the rename.
+     */
+    const val OFFSET_name: Long = 0L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * Name of the repository before the rename. Empty when the rename found the new name
+     * already in place.
+     */
+    const val OFFSET_previous_name: Long = 16L
+    fun previous_name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_previous_name, 16L)
+
+    /**
+     * Identifier of the user that renamed the repository.
+     */
+    const val OFFSET_user_id: Long = 32L
+    fun user_id(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_user_id, 16L)
+}
+
+/**
  * Data for a notification that resources were locked.
  */
 object lore_notification_resource_locked_event_data_t {
@@ -9584,7 +10139,7 @@ object lore_progress_event_data_t {
  * Arguments for cloning a remote repository to the local path.
  */
 object lore_repository_clone_args_t {
-    const val SIZE: Long = 176L
+    const val SIZE: Long = 192L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -9608,6 +10163,8 @@ object lore_repository_clone_args_t {
         ValueLayout.JAVA_BYTE.withName("dependency_recursive"),
         MemoryLayout.paddingLayout(3),
         ValueLayout.JAVA_INT.withName("dependency_depth_limit"),
+        ValueLayout.JAVA_LONG.withName("max_capacity"),
+        ValueLayout.JAVA_LONG.withName("max_size"),
     ).withName("lore_repository_clone_args_t") as StructLayout
 
     /**
@@ -9642,7 +10199,8 @@ object lore_repository_clone_args_t {
     }
 
     /**
-     * Use direct file write
+     * Use direct file write: on Windows, write files past the file cache. A clone writes every
+     * file at its own path either way
      */
     const val OFFSET_direct_file_write: Long = 49L
     fun direct_file_write(struct: MemorySegment): Byte =
@@ -9747,6 +10305,33 @@ object lore_repository_clone_args_t {
         struct.get(ValueLayout.JAVA_INT, OFFSET_dependency_depth_limit)
     fun dependency_depth_limit(struct: MemorySegment, value: Int) {
         struct.set(ValueLayout.JAVA_INT, OFFSET_dependency_depth_limit, value)
+    }
+
+    /**
+     * Fragments the new instance's store holds before eviction removes some; 0 uses the default
+     * of 2000000. The periodic eviction pass treats a value below 1048576 as 1048576. Ignored, with
+     * a warning, where the instance uses a shared store, whose limits are set in its
+     * `shared_store.toml`, and where `no_tracking`, or the `in_memory` of `lore_global_args_t`, is
+     * set
+     */
+    const val OFFSET_max_capacity: Long = 176L
+    fun max_capacity(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_max_capacity)
+    fun max_capacity(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_max_capacity, value)
+    }
+
+    /**
+     * Bytes the new instance's store holds before compaction reclaims space; 0 uses the default of
+     * 10 GiB. Ignored, with a warning, where the instance uses a shared store, whose limits are set
+     * in its `shared_store.toml`, and where `no_tracking`, or the `in_memory` of
+     * `lore_global_args_t`, is set
+     */
+    const val OFFSET_max_size: Long = 184L
+    fun max_size(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_max_size)
+    fun max_size(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_max_size, value)
     }
 }
 
@@ -10729,10 +11314,10 @@ object lore_repository_instance_delete_progress_event_data_t {
 }
 
 /**
- * Event data describing an instance — used for both listing and prune notifications.
+ * Event data describing an instance registration, for listing and prune notifications.
  */
 object lore_repository_instance_event_data_t {
-    const val SIZE: Long = 104L
+    const val SIZE: Long = 112L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -10742,7 +11327,10 @@ object lore_repository_instance_event_data_t {
         lore_context_t.LAYOUT.withName("branch"),
         lore_hash_t.LAYOUT.withName("revision"),
         ValueLayout.JAVA_BYTE.withName("stale"),
-        MemoryLayout.paddingLayout(7),
+        MemoryLayout.paddingLayout(3),
+        ValueLayout.JAVA_INT.withName("vfs_type"),
+        ValueLayout.JAVA_INT.withName("mount_state"),
+        MemoryLayout.paddingLayout(4),
     ).withName("lore_repository_instance_event_data_t") as StructLayout
 
     /**
@@ -10784,14 +11372,36 @@ object lore_repository_instance_event_data_t {
      * Non-zero if the registration no longer describes a live checkout: 1 when
      * the path no longer exists on disk, 2 when the path holds a repository
      * whose `.lore/instance` names a different instance (superseded by a
-     * re-create or re-clone), 3 when the path holds no readable
-     * `.lore/instance` at all
+     * re-create or re-clone, or in use where the path names another
+     * directory), 3 when the path holds no readable
+     * `.lore/instance` at all, 4 when the registration's data is missing from
+     * the local store or malformed, which leaves every other field zero or empty
      */
     const val OFFSET_stale: Long = 96L
     fun stale(struct: MemorySegment): Byte =
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_stale)
     fun stale(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_stale, value)
+    }
+
+    /**
+     * The VFS that serves the instance's working tree
+     */
+    const val OFFSET_vfs_type: Long = 100L
+    fun vfs_type(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_vfs_type)
+    fun vfs_type(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_vfs_type, value)
+    }
+
+    /**
+     * Whether the instance is mounted
+     */
+    const val OFFSET_mount_state: Long = 104L
+    fun mount_state(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_mount_state)
+    fun mount_state(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_mount_state, value)
     }
 }
 
@@ -11019,7 +11629,9 @@ object lore_repository_metadata_set_args_t {
         struct.asSlice(OFFSET_keys, 16L)
 
     /**
-     * Values to set, one per key, encoded per the matching `formats` entry
+     * Values to set, one per key, encoded per the matching `formats` entry. A value with the format
+     * `LORE_METADATA_TYPE_BINARY` is the UTF-8 path of a file: Lore stores the file's content and
+     * records its address as a `LORE_METADATA_TYPE_ADDRESS` value
      */
     const val OFFSET_values: Long = 16L
     fun values(struct: MemorySegment): MemorySegment =
@@ -11050,6 +11662,35 @@ object lore_repository_release_args_t {
     fun _unused(struct: MemorySegment, value: Int) {
         struct.set(ValueLayout.JAVA_INT, OFFSET__unused, value)
     }
+}
+
+/**
+ * Arguments for renaming a remote repository.
+ */
+object lore_repository_rename_args_t {
+    const val SIZE: Long = 32L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("repository_url"),
+        lore_string_t.LAYOUT.withName("name"),
+    ).withName("lore_repository_rename_args_t") as StructLayout
+
+    /**
+     * URL of the remote repository to rename, or a name or ID resolved against the remote of
+     * the repository at `repository_path`. Empty renames the repository of the instance at
+     * `repository_path`.
+     */
+    const val OFFSET_repository_url: Long = 0L
+    fun repository_url(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository_url, 16L)
+
+    /**
+     * The new name of the repository.
+     */
+    const val OFFSET_name: Long = 16L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
 }
 
 /**
@@ -11159,7 +11800,8 @@ object lore_repository_state_dump_node_event_data_t {
     }
 
     /**
-     * File mode of the node.
+     * File mode of the node, bits 0 to 12, the caller's. Bits 13 to 15, which Lore reserves,
+     * read as zero.
      */
     const val OFFSET_mode: Long = 28L
     fun mode(struct: MemorySegment): Short =
@@ -11522,7 +12164,8 @@ object lore_repository_status_revision_event_data_t {
         ValueLayout.JAVA_BYTE.withName("remote_available"),
         ValueLayout.JAVA_BYTE.withName("remote_authorized"),
         ValueLayout.JAVA_BYTE.withName("remote_branch_exist"),
-        MemoryLayout.paddingLayout(3),
+        ValueLayout.JAVA_BYTE.withName("remote_unauthenticated"),
+        MemoryLayout.paddingLayout(2),
     ).withName("lore_repository_status_revision_event_data_t") as StructLayout
 
     /**
@@ -11666,6 +12309,18 @@ object lore_repository_status_revision_event_data_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_branch_exist)
     fun remote_branch_exist(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_branch_exist, value)
+    }
+
+    /**
+     * No valid login reached the remote: none is stored for its server, it expired and could not
+     * be refreshed, or the remote rejected the token presented. Set where `remote_available` is
+     * zero too, since a login refused at the connect leaves the remote unreachable.
+     */
+    const val OFFSET_remote_unauthenticated: Long = 269L
+    fun remote_unauthenticated(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_unauthenticated)
+    fun remote_unauthenticated(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_unauthenticated, value)
     }
 }
 
@@ -13007,7 +13662,7 @@ object lore_revision_commit_revision_event_data_t {
  * by then.
  */
 object lore_revision_commit_stats_event_data_t {
-    const val SIZE: Long = 272L
+    const val SIZE: Long = 296L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -13027,20 +13682,26 @@ object lore_revision_commit_stats_event_data_t {
      */
     const val OFFSET_fragments: Long = 80L
     fun fragments(struct: MemorySegment): MemorySegment =
-        struct.asSlice(OFFSET_fragments, 192L)
+        struct.asSlice(OFFSET_fragments, 216L)
 }
 
 /**
  * Arguments for computing file-level differences between two revisions.
  */
 object lore_revision_diff_args_t {
-    const val SIZE: Long = 48L
+    const val SIZE: Long = 64L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         lore_string_t.LAYOUT.withName("revision_source"),
         lore_string_t.LAYOUT.withName("revision_target"),
         lore_string_array_t.LAYOUT.withName("paths"),
+        ValueLayout.JAVA_BYTE.withName("file_diff"),
+        MemoryLayout.paddingLayout(3),
+        ValueLayout.JAVA_INT.withName("context_lines"),
+        ValueLayout.JAVA_BYTE.withName("ignore_whitespace_eol"),
+        ValueLayout.JAVA_BYTE.withName("ignore_whitespace_inline"),
+        MemoryLayout.paddingLayout(6),
     ).withName("lore_revision_diff_args_t") as StructLayout
 
     /**
@@ -13063,6 +13724,46 @@ object lore_revision_diff_args_t {
     const val OFFSET_paths: Long = 32L
     fun paths(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_paths, 16L)
+
+    /**
+     * Send each listed file's patch, where it has one, after the file's event
+     */
+    const val OFFSET_file_diff: Long = 48L
+    fun file_diff(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_file_diff)
+    fun file_diff(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_file_diff, value)
+    }
+
+    /**
+     * Number of unchanged context lines per unified-diff hunk
+     */
+    const val OFFSET_context_lines: Long = 52L
+    fun context_lines(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_context_lines)
+    fun context_lines(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_context_lines, value)
+    }
+
+    /**
+     * Treat lines that differ only in trailing whitespace as equal
+     */
+    const val OFFSET_ignore_whitespace_eol: Long = 56L
+    fun ignore_whitespace_eol(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_eol)
+    fun ignore_whitespace_eol(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_eol, value)
+    }
+
+    /**
+     * Collapse runs of internal whitespace to a single space for comparison
+     */
+    const val OFFSET_ignore_whitespace_inline: Long = 57L
+    fun ignore_whitespace_inline(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_inline)
+    fun ignore_whitespace_inline(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_ignore_whitespace_inline, value)
+    }
 }
 
 /**
@@ -13201,6 +13902,1165 @@ object lore_revision_find_event_data_t {
 }
 
 /**
+ * Arguments for `lore_revision_graph_branch_archive`.
+ */
+object lore_revision_graph_branch_archive_args_t {
+    const val SIZE: Long = 48L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_context_t.LAYOUT.withName("branch"),
+    ).withName("lore_revision_graph_branch_archive_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is archived in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Branch to archive. Not zero.
+     */
+    const val OFFSET_branch: Long = 32L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_create`.
+ */
+object lore_revision_graph_branch_create_args_t {
+    const val SIZE: Long = 136L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_string_t.LAYOUT.withName("name"),
+        lore_string_t.LAYOUT.withName("category"),
+        lore_revision_identifier_t.LAYOUT.withName("from"),
+        lore_context_t.LAYOUT.withName("scope"),
+    ).withName("lore_revision_graph_branch_create_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is created in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Name of the new branch: not empty, at most 1000 bytes, and not a branch id. No live branch
+     * may hold it, compared regardless of case.
+     */
+    const val OFFSET_name: Long = 32L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * Category of the new branch, at most 1000 bytes. Empty means the default category.
+     */
+    const val OFFSET_category: Long = 48L
+    fun category(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_category, 16L)
+
+    /**
+     * The revision the new branch starts at. A hash makes the revision's own branch the parent,
+     * and a branch makes that branch the parent, at its latest or at the revision number given.
+     */
+    const val OFFSET_from: Long = 64L
+    fun from(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_from, 56L)
+
+    /**
+     * The id of the scope the new branch is created in, which the remote must hold live. Zero
+     * names none, and the remote has the branch inherit its scope. A call that names a scope must
+     * create the branch at the remote.
+     */
+    const val OFFSET_scope: Long = 120L
+    fun scope(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_scope, 16L)
+}
+
+/**
+ * One branch, as one location holds it.
+ */
+object lore_revision_graph_branch_event_data_t {
+    const val SIZE: Long = 144L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        ValueLayout.JAVA_INT.withName("location"),
+        lore_context_t.LAYOUT.withName("branch"),
+        MemoryLayout.paddingLayout(4),
+        lore_string_t.LAYOUT.withName("name"),
+        lore_string_t.LAYOUT.withName("category"),
+        lore_hash_t.LAYOUT.withName("latest"),
+        lore_branch_point_array_t.LAYOUT.withName("stack"),
+        lore_string_t.LAYOUT.withName("creator"),
+        ValueLayout.JAVA_LONG.withName("created"),
+        ValueLayout.JAVA_BYTE.withName("protect"),
+        ValueLayout.JAVA_BYTE.withName("archived"),
+        ValueLayout.JAVA_BYTE.withName("divergent"),
+        MemoryLayout.paddingLayout(5),
+    ).withName("lore_revision_graph_branch_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * The location that holds the branch.
+     */
+    const val OFFSET_location: Long = 8L
+    fun location(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_location)
+    fun location(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_location, value)
+    }
+
+    /**
+     * Branch identifier.
+     */
+    const val OFFSET_branch: Long = 12L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * Branch name.
+     */
+    const val OFFSET_name: Long = 32L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * Branch category.
+     */
+    const val OFFSET_category: Long = 48L
+    fun category(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_category, 16L)
+
+    /**
+     * The branch's latest revision at this location.
+     */
+    const val OFFSET_latest: Long = 64L
+    fun latest(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_latest, 32L)
+
+    /**
+     * The branch's branch point, then those of the branches it descends from, nearest first.
+     */
+    const val OFFSET_stack: Long = 96L
+    fun stack(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_stack, 16L)
+
+    /**
+     * Identifier of the user who created the branch.
+     */
+    const val OFFSET_creator: Long = 112L
+    fun creator(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_creator, 16L)
+
+    /**
+     * Time the branch was created, in milliseconds since the Unix epoch.
+     */
+    const val OFFSET_created: Long = 128L
+    fun created(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_created)
+    fun created(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_created, value)
+    }
+
+    /**
+     * Set when the branch is protected.
+     */
+    const val OFFSET_protect: Long = 136L
+    fun protect(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_protect)
+    fun protect(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_protect, value)
+    }
+
+    /**
+     * Set when the branch is archived.
+     */
+    const val OFFSET_archived: Long = 137L
+    fun archived(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_archived)
+    fun archived(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_archived, value)
+    }
+
+    /**
+     * Set when the local latest isn't known to be on the remote's history line for the branch, the
+     * remote latest or a revision it reaches along first parents, as after a commit the remote
+     * doesn't have yet. Zero on a remote record.
+     */
+    const val OFFSET_divergent: Long = 138L
+    fun divergent(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_divergent)
+    fun divergent(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_divergent, value)
+    }
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_list`.
+ */
+object lore_revision_graph_branch_list_args_t {
+    const val SIZE: Long = 56L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        ValueLayout.JAVA_BYTE.withName("include_archived"),
+        MemoryLayout.paddingLayout(7),
+        lore_string_t.LAYOUT.withName("creator"),
+    ).withName("lore_revision_graph_branch_list_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository whose branches are listed
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Non-zero to list archived branches too, each with the latest revision it kept when it was
+     * archived
+     */
+    const val OFFSET_include_archived: Long = 32L
+    fun include_archived(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_include_archived)
+    fun include_archived(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_include_archived, value)
+    }
+
+    /**
+     * When non-empty, lists only the branches whose creator equals it exactly, compared
+     * case-sensitively
+     */
+    const val OFFSET_creator: Long = 40L
+    fun creator(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_creator, 16L)
+}
+
+/**
+ * A contiguous array of elements described by a pointer and a count.
+ * Holds zero or more values of the element type laid out one after another.
+ */
+object lore_revision_graph_branch_metadata_entry_array_t {
+    const val SIZE: Long = 16L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.ADDRESS.withName("ptr"),
+        ValueLayout.JAVA_LONG.withName("count"),
+    ).withName("lore_revision_graph_branch_metadata_entry_array_t") as StructLayout
+
+    /**
+     * Pointer to the first element.
+     */
+    const val OFFSET_ptr: Long = 0L
+    fun ptr(struct: MemorySegment): MemorySegment =
+        struct.get(ValueLayout.ADDRESS, OFFSET_ptr)
+    fun ptr(struct: MemorySegment, value: MemorySegment) {
+        struct.set(ValueLayout.ADDRESS, OFFSET_ptr, value)
+    }
+
+    /**
+     * Number of elements in the array.
+     */
+    const val OFFSET_count: Long = 8L
+    fun count(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_count)
+    fun count(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_count, value)
+    }
+}
+
+/**
+ * One entry `lore_revision_graph_branch_metadata_set` sets in a branch's metadata.
+ */
+object lore_revision_graph_branch_metadata_entry_t {
+    const val SIZE: Long = 72L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("key"),
+        lore_metadata_t.LAYOUT.withName("value"),
+    ).withName("lore_revision_graph_branch_metadata_entry_t") as StructLayout
+
+    /**
+     * Key to set, replacing the value it holds. Not empty, not a read-only key, and named once
+     * across `entries` and `remove`.
+     */
+    const val OFFSET_key: Long = 0L
+    fun key(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_key, 16L)
+
+    /**
+     * Value to store, with the type its tag names, which must be a `LORE_METADATA_TYPE_*` tag.
+     * A `protect` value's tag must be `LORE_METADATA_TYPE_BOOLEAN`.
+     */
+    const val OFFSET_value: Long = 16L
+    fun value(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_value, 56L)
+}
+
+/**
+ * One metadata entry of a branch, as one location holds it.
+ */
+object lore_revision_graph_branch_metadata_event_data_t {
+    const val SIZE: Long = 104L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        ValueLayout.JAVA_INT.withName("location"),
+        lore_context_t.LAYOUT.withName("branch"),
+        MemoryLayout.paddingLayout(4),
+        lore_string_t.LAYOUT.withName("key"),
+        lore_metadata_t.LAYOUT.withName("value"),
+    ).withName("lore_revision_graph_branch_metadata_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * The location that holds the entry.
+     */
+    const val OFFSET_location: Long = 8L
+    fun location(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_location)
+    fun location(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_location, value)
+    }
+
+    /**
+     * Branch identifier.
+     */
+    const val OFFSET_branch: Long = 12L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * The entry's key.
+     */
+    const val OFFSET_key: Long = 32L
+    fun key(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_key, 16L)
+
+    /**
+     * The entry's value, with the type it's stored with.
+     */
+    const val OFFSET_value: Long = 48L
+    fun value(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_value, 56L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_metadata_get`.
+ */
+object lore_revision_graph_branch_metadata_get_args_t {
+    const val SIZE: Long = 64L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_string_t.LAYOUT.withName("key"),
+    ).withName("lore_revision_graph_branch_metadata_get_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Branch whose metadata is read. Not zero.
+     */
+    const val OFFSET_branch: Long = 32L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * Key of the one entry to report, or empty to report every entry a record can carry; the
+     * others are left out, with one `LORE_EVENT_LOG` warning from each location that leaves any
+     * out
+     */
+    const val OFFSET_key: Long = 48L
+    fun key(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_key, 16L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_metadata_set`.
+ */
+object lore_revision_graph_branch_metadata_set_args_t {
+    const val SIZE: Long = 80L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_revision_graph_branch_metadata_entry_array_t.LAYOUT.withName("entries"),
+        lore_string_array_t.LAYOUT.withName("remove"),
+    ).withName("lore_revision_graph_branch_metadata_set_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Branch whose metadata is edited. Not zero.
+     */
+    const val OFFSET_branch: Long = 32L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * Entries to set, each replacing the value its key holds
+     */
+    const val OFFSET_entries: Long = 48L
+    fun entries(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_entries, 16L)
+
+    /**
+     * Keys to remove. A key the metadata lacks is passed over.
+     */
+    const val OFFSET_remove: Long = 64L
+    fun remove(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_remove, 16L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_push`.
+ */
+object lore_revision_graph_branch_push_args_t {
+    const val SIZE: Long = 56L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_revision_graph_branch_push_options_t.LAYOUT.withName("options"),
+        MemoryLayout.paddingLayout(6),
+    ).withName("lore_revision_graph_branch_push_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is pushed in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Branch whose local history the call publishes. Not zero.
+     */
+    const val OFFSET_branch: Long = 32L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * How the call pushes
+     */
+    const val OFFSET_options: Long = 48L
+    fun options(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_options, 2L)
+}
+
+/**
+ * Options of `lore_revision_graph_branch_push`.
+ */
+object lore_revision_graph_branch_push_options_t {
+    const val SIZE: Long = 2L
+    const val ALIGNMENT: Long = 1L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_BYTE.withName("force"),
+        ValueLayout.JAVA_BYTE.withName("fast_forward_merge"),
+    ).withName("lore_revision_graph_branch_push_options_t") as StructLayout
+
+    /**
+     * Non-zero: offer the local history even where the remote latest has moved, which overwrites
+     * it. Branch protection still applies.
+     */
+    const val OFFSET_force: Long = 0L
+    fun force(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_force)
+    fun force(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_force, value)
+    }
+
+    /**
+     * Non-zero: let the remote merge onto a remote latest that has moved, where the merge has no
+     * conflicts.
+     */
+    const val OFFSET_fast_forward_merge: Long = 1L
+    fun fast_forward_merge(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_fast_forward_merge)
+    fun fast_forward_merge(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_fast_forward_merge, value)
+    }
+}
+
+/**
+ * A branch push's outcome: the last revision the call published, the remote latest and the local
+ * latest when the call finished.
+ */
+object lore_revision_graph_branch_pushed_event_data_t {
+    const val SIZE: Long = 136L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_hash_t.LAYOUT.withName("revision_hash"),
+        ValueLayout.JAVA_LONG.withName("revision_number"),
+        ValueLayout.JAVA_BYTE.withName("fast_forward_merged"),
+        lore_hash_t.LAYOUT.withName("remote_latest"),
+        lore_hash_t.LAYOUT.withName("local_latest"),
+        MemoryLayout.paddingLayout(7),
+    ).withName("lore_revision_graph_branch_pushed_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * The branch the call pushes.
+     */
+    const val OFFSET_branch: Long = 8L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * The last revision the call published. Where it published none, the local latest when the
+     * call succeeds, and zero when it fails.
+     */
+    const val OFFSET_revision_hash: Long = 24L
+    fun revision_hash(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_revision_hash, 32L)
+
+    /**
+     * The revision number of `revision_hash` on the remote, zero where `revision_hash` is zero.
+     */
+    const val OFFSET_revision_number: Long = 56L
+    fun revision_number(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_revision_number)
+    fun revision_number(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_revision_number, value)
+    }
+
+    /**
+     * Set where the remote published `revision_hash` as a fast-forward merge onto a remote latest
+     * that had moved.
+     */
+    const val OFFSET_fast_forward_merged: Long = 64L
+    fun fast_forward_merged(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_fast_forward_merged)
+    fun fast_forward_merged(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_fast_forward_merged, value)
+    }
+
+    /**
+     * The remote latest when the call finished.
+     */
+    const val OFFSET_remote_latest: Long = 65L
+    fun remote_latest(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_remote_latest, 32L)
+
+    /**
+     * The local latest when the call finished.
+     */
+    const val OFFSET_local_latest: Long = 97L
+    fun local_latest(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_local_latest, 32L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_resolve`.
+ */
+object lore_revision_graph_branch_resolve_args_t {
+    const val SIZE: Long = 48L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_string_t.LAYOUT.withName("name"),
+    ).withName("lore_revision_graph_branch_resolve_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is resolved in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Name of the branch to resolve, compared regardless of case. A branch whose id an older
+     * version derived from its name, and that no name maps to, is found only by that name as
+     * given.
+     */
+    const val OFFSET_name: Long = 32L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_branch_sync`.
+ */
+object lore_revision_graph_branch_sync_args_t {
+    const val SIZE: Long = 144L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_revision_identifier_t.LAYOUT.withName("target"),
+        lore_revision_graph_branch_sync_options_t.LAYOUT.withName("options"),
+        MemoryLayout.paddingLayout(7),
+    ).withName("lore_revision_graph_branch_sync_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the branch is synced in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * Branch whose local latest the call syncs. Not zero.
+     */
+    const val OFFSET_branch: Long = 32L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * The revision to sync the local latest to: a revision on the branch, the branch point the
+     * branch starts from, or a revision number on the branch or its latest. All zero names the
+     * branch's latest.
+     */
+    const val OFFSET_target: Long = 48L
+    fun target(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_target, 56L)
+
+    /**
+     * How the call syncs
+     */
+    const val OFFSET_options: Long = 104L
+    fun options(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_options, 33L)
+}
+
+/**
+ * Options of `lore_revision_graph_branch_sync`.
+ */
+object lore_revision_graph_branch_sync_options_t {
+    const val SIZE: Long = 33L
+    const val ALIGNMENT: Long = 1L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_BYTE.withName("force"),
+        lore_hash_t.LAYOUT.withName("expected_local_latest"),
+    ).withName("lore_revision_graph_branch_sync_options_t") as StructLayout
+
+    /**
+     * Non-zero: move the local latest to the target even where the target isn't a first-parent
+     * descendant of it
+     */
+    const val OFFSET_force: Long = 0L
+    fun force(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_force)
+    fun force(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_force, value)
+    }
+
+    /**
+     * Non-zero: sync only while the local latest is this revision. Zero sets no expectation.
+     */
+    const val OFFSET_expected_local_latest: Long = 1L
+    fun expected_local_latest(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_expected_local_latest, 32L)
+}
+
+/**
+ * A branch sync's outcome: the local latest before the call and after it.
+ */
+object lore_revision_graph_branch_synced_event_data_t {
+    const val SIZE: Long = 88L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_hash_t.LAYOUT.withName("previous_local_latest"),
+        lore_hash_t.LAYOUT.withName("local_latest"),
+    ).withName("lore_revision_graph_branch_synced_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * The branch the call syncs.
+     */
+    const val OFFSET_branch: Long = 8L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * The local latest the call read. Where the call failed, the local latest it last observed.
+     */
+    const val OFFSET_previous_local_latest: Long = 24L
+    fun previous_local_latest(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_previous_local_latest, 32L)
+
+    /**
+     * The local latest when the call finished. Where the call failed, the local latest it last
+     * observed, as `previous_local_latest` holds it.
+     */
+    const val OFFSET_local_latest: Long = 56L
+    fun local_latest(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_local_latest, 32L)
+}
+
+/**
+ * One repository instance on a branch, as the local store records it.
+ */
+object lore_revision_graph_instance_event_data_t {
+    const val SIZE: Long = 104L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        ValueLayout.JAVA_INT.withName("location"),
+        lore_instance_id_t.LAYOUT.withName("instance_id"),
+        MemoryLayout.paddingLayout(4),
+        lore_string_t.LAYOUT.withName("path"),
+        lore_context_t.LAYOUT.withName("branch"),
+        lore_hash_t.LAYOUT.withName("revision"),
+        ValueLayout.JAVA_BYTE.withName("stale"),
+        MemoryLayout.paddingLayout(7),
+    ).withName("lore_revision_graph_instance_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Always `LORE_BRANCH_LOCATION_LOCAL`, since the local store records instances.
+     */
+    const val OFFSET_location: Long = 8L
+    fun location(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_location)
+    fun location(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_location, value)
+    }
+
+    /**
+     * The instance's id from its registration.
+     */
+    const val OFFSET_instance_id: Long = 12L
+    fun instance_id(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_instance_id, 16L)
+
+    /**
+     * The instance's working directory, as registered.
+     */
+    const val OFFSET_path: Long = 32L
+    fun path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_path, 16L)
+
+    /**
+     * The instance's current branch.
+     */
+    const val OFFSET_branch: Long = 48L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * The instance's current revision.
+     */
+    const val OFFSET_revision: Long = 64L
+    fun revision(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_revision, 32L)
+
+    /**
+     * 0 when the instance is live, 1 when the registered path no longer exists, 2 when the path
+     * holds a different instance, whether that one superseded this one or this one is in use
+     * where the path names another directory, and 3 when the path holds no readable checkout.
+     */
+    const val OFFSET_stale: Long = 96L
+    fun stale(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_stale)
+    fun stale(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_stale, value)
+    }
+}
+
+/**
+ * The call's outcome at one location, after that location's record events.
+ */
+object lore_revision_graph_location_complete_event_data_t {
+    const val SIZE: Long = 64L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        ValueLayout.JAVA_INT.withName("location"),
+        MemoryLayout.paddingLayout(4),
+        ValueLayout.JAVA_LONG.withName("records"),
+        lore_error_detail_t.LAYOUT.withName("error"),
+    ).withName("lore_revision_graph_location_complete_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * The location this outcome is for.
+     */
+    const val OFFSET_location: Long = 8L
+    fun location(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_location)
+    fun location(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_location, value)
+    }
+
+    /**
+     * The number of record events the call emitted for this location, instance records included.
+     */
+    const val OFFSET_records: Long = 16L
+    fun records(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_records)
+    fun records(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_records, value)
+    }
+
+    /**
+     * The location's outcome. Code 0 on success, including when the location doesn't hold the
+     * object.
+     */
+    const val OFFSET_error: Long = 24L
+    fun error(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_error, 40L)
+}
+
+/**
+ * One revision, as one location resolves it.
+ */
+object lore_revision_graph_revision_event_data_t {
+    const val SIZE: Long = 72L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        ValueLayout.JAVA_INT.withName("location"),
+        lore_hash_t.LAYOUT.withName("revision_hash"),
+        MemoryLayout.paddingLayout(4),
+        ValueLayout.JAVA_LONG.withName("revision_number"),
+        lore_context_t.LAYOUT.withName("branch"),
+    ).withName("lore_revision_graph_revision_event_data_t") as StructLayout
+
+    /**
+     * The `id` from the call's arguments.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * The location that resolved the revision.
+     */
+    const val OFFSET_location: Long = 8L
+    fun location(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_location)
+    fun location(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_location, value)
+    }
+
+    /**
+     * The revision's hash.
+     */
+    const val OFFSET_revision_hash: Long = 12L
+    fun revision_hash(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_revision_hash, 32L)
+
+    /**
+     * The revision's number.
+     */
+    const val OFFSET_revision_number: Long = 48L
+    fun revision_number(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_revision_number)
+    fun revision_number(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_revision_number, value)
+    }
+
+    /**
+     * The branch the revision was created on. Zero when the location doesn't record it.
+     */
+    const val OFFSET_branch: Long = 56L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+}
+
+/**
+ * Arguments for `lore_revision_graph_revision_resolve`.
+ */
+object lore_revision_graph_revision_resolve_args_t {
+    const val SIZE: Long = 88L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("id"),
+        lore_store_t.LAYOUT.withName("store"),
+        lore_partition_t.LAYOUT.withName("repository"),
+        lore_revision_identifier_t.LAYOUT.withName("revision"),
+    ).withName("lore_revision_graph_revision_resolve_args_t") as StructLayout
+
+    /**
+     * Caller-chosen id echoed back in every event this surface defines for the call. Separate
+     * from `globals.correlation_id`.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_id)
+    fun id(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_id, value)
+    }
+
+    /**
+     * Open storage handle the call reaches the repository through
+     */
+    const val OFFSET_store: Long = 8L
+    fun store(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_store, 8L)
+
+    /**
+     * Repository the revision is resolved in
+     */
+    const val OFFSET_repository: Long = 16L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
+
+    /**
+     * The revision to resolve
+     */
+    const val OFFSET_revision: Long = 32L
+    fun revision(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_revision, 56L)
+}
+
+/**
  * Arguments for retrieving the revision history of a branch or revision.
  */
 object lore_revision_history_args_t {
@@ -13329,16 +15189,57 @@ object lore_revision_history_event_data_t {
 }
 
 /**
+ * A revision identifier in its structured form: the revision with `hash`, or revision
+ * `revision_number` on `branch`, where 0 names the branch's latest. A string identifier such as
+ * `main@5` names its branch by name; `lore_revision_graph_branch_resolve` finds the branch's id.
+ */
+object lore_revision_identifier_t {
+    const val SIZE: Long = 56L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_hash_t.LAYOUT.withName("hash"),
+        lore_context_t.LAYOUT.withName("branch"),
+        ValueLayout.JAVA_LONG.withName("revision_number"),
+    ).withName("lore_revision_identifier_t") as StructLayout
+
+    /**
+     * Non-zero: the revision with this hash. `branch` and `revision_number` must then be zero.
+     */
+    const val OFFSET_hash: Long = 0L
+    fun hash(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_hash, 32L)
+
+    /**
+     * With a zero `hash`: the branch whose revision this names.
+     */
+    const val OFFSET_branch: Long = 32L
+    fun branch(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_branch, 16L)
+
+    /**
+     * With a zero `hash`: the revision number on `branch`; 0 names the branch's latest.
+     */
+    const val OFFSET_revision_number: Long = 48L
+    fun revision_number(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_revision_number)
+    fun revision_number(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_revision_number, value)
+    }
+}
+
+/**
  * Arguments for retrieving metadata and file information for a revision.
  */
 object lore_revision_info_args_t {
-    const val SIZE: Long = 24L
+    const val SIZE: Long = 40L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         lore_string_t.LAYOUT.withName("revision"),
         ValueLayout.JAVA_BYTE.withName("delta"),
         ValueLayout.JAVA_BYTE.withName("metadata"),
+        lore_partition_t.LAYOUT.withName("repository"),
         MemoryLayout.paddingLayout(6),
     ).withName("lore_revision_info_args_t") as StructLayout
 
@@ -13368,6 +15269,15 @@ object lore_revision_info_args_t {
     fun metadata(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_metadata, value)
     }
+
+    /**
+     * Repository to read, through this instance; zero, or this instance's own ID, reads this
+     * instance's repository. Another repository's revision that names no branch, or an empty
+     * `revision`, is taken on that repository's default branch
+     */
+    const val OFFSET_repository: Long = 18L
+    fun repository(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_repository, 16L)
 }
 
 /**
@@ -13586,7 +15496,9 @@ object lore_revision_metadata_set_args_t {
         struct.asSlice(OFFSET_keys, 16L)
 
     /**
-     * Metadata values, decoded per the matching format
+     * Metadata values, decoded per the matching format. A value with the format
+     * `LORE_METADATA_TYPE_BINARY` is the UTF-8 path of a file: Lore stores the file's content and
+     * records its address as a `LORE_METADATA_TYPE_ADDRESS` value
      */
     const val OFFSET_values: Long = 16L
     fun values(struct: MemorySegment): MemorySegment =
@@ -14323,7 +16235,7 @@ object lore_revision_sync_progress_event_data_t {
     }
 
     /**
-     * Total number of files to delete.
+     * Total number of files to delete, which can grow while a sync runs.
      */
     const val OFFSET_file_delete_total: Long = 24L
     fun file_delete_total(struct: MemorySegment): Long =
@@ -14464,7 +16376,8 @@ object lore_revision_sync_target_event_data_t {
         ValueLayout.JAVA_BYTE.withName("local"),
         ValueLayout.JAVA_BYTE.withName("remote_available"),
         ValueLayout.JAVA_BYTE.withName("remote_authorized"),
-        MemoryLayout.paddingLayout(4),
+        ValueLayout.JAVA_BYTE.withName("remote_unauthenticated"),
+        MemoryLayout.paddingLayout(3),
     ).withName("lore_revision_sync_target_event_data_t") as StructLayout
 
     /**
@@ -14568,6 +16481,17 @@ object lore_revision_sync_target_event_data_t {
     fun remote_authorized(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_authorized, value)
     }
+
+    /**
+     * No valid login reached the remote: none is stored for its server, it expired and could not
+     * be refreshed, or the remote rejected the token presented.
+     */
+    const val OFFSET_remote_unauthenticated: Long = 148L
+    fun remote_unauthenticated(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_unauthenticated)
+    fun remote_unauthenticated(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_unauthenticated, value)
+    }
 }
 
 /**
@@ -14645,7 +16569,8 @@ object lore_revision_tree_add_complete_event_data_t {
     }
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 12L
     fun error_code(struct: MemorySegment): Int =
@@ -14758,7 +16683,10 @@ object lore_revision_tree_add_entry_t {
     }
 
     /**
-     * POSIX permission bits for the new node
+     * Mode of the new node. Bits 0 to 12 hold the caller's mode, such as POSIX permission bits,
+     * of which Lore reads bit 0 as the executable bit. Bits 13 to 15 are reserved for Lore: an
+     * entry setting any of them is rejected with `LORE_ERROR_CODE_INVALID_ARGUMENTS`, and a node
+     * the entry restores keeps its own.
      */
     const val OFFSET_mode: Long = 36L
     fun mode(struct: MemorySegment): Short =
@@ -14911,7 +16839,8 @@ object lore_revision_tree_child_event_data_t {
     }
 
     /**
-     * The file mode bits.
+     * The node's mode, bits 0 to 12, the caller's, of which Lore reads bit 0 as the executable
+     * bit. Bits 13 to 15, which Lore reserves, read as zero.
      */
     const val OFFSET_mode: Long = 44L
     fun mode(struct: MemorySegment): Short =
@@ -14952,12 +16881,14 @@ object lore_revision_tree_child_event_data_t {
  * Arguments for `lore_revision_tree_close`.
  */
 object lore_revision_tree_close_args_t {
-    const val SIZE: Long = 16L
+    const val SIZE: Long = 24L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         ValueLayout.JAVA_LONG.withName("id"),
         lore_revision_tree_t.LAYOUT.withName("handle"),
+        ValueLayout.JAVA_BYTE.withName("skip_flush"),
+        MemoryLayout.paddingLayout(7),
     ).withName("lore_revision_tree_close_args_t") as StructLayout
 
     /**
@@ -14976,6 +16907,17 @@ object lore_revision_tree_close_args_t {
     const val OFFSET_handle: Long = 8L
     fun handle(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_handle, 8L)
+
+    /**
+     * Non-zero to release the handle without flushing the stores of a closed storage handle.
+     * What no flush has written is lost once nothing holds the stores.
+     */
+    const val OFFSET_skip_flush: Long = 16L
+    fun skip_flush(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_skip_flush)
+    fun skip_flush(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_skip_flush, value)
+    }
 }
 
 /**
@@ -15016,7 +16958,7 @@ object lore_revision_tree_close_complete_event_data_t {
  * Arguments for `lore_revision_tree_commit`.
  */
 object lore_revision_tree_commit_args_t {
-    const val SIZE: Long = 24L
+    const val SIZE: Long = 56L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -15044,11 +16986,11 @@ object lore_revision_tree_commit_args_t {
         struct.asSlice(OFFSET_handle, 8L)
 
     /**
-     * Commit tuneables (local-only vs remote-uploading)
+     * Commit tuneables: the upload and a merge revision's second parent
      */
     const val OFFSET_options: Long = 16L
     fun options(struct: MemorySegment): MemorySegment =
-        struct.asSlice(OFFSET_options, 1L)
+        struct.asSlice(OFFSET_options, 33L)
 }
 
 /**
@@ -15113,11 +17055,12 @@ object lore_revision_tree_commit_complete_event_data_t {
  * Tuneables for `lore_revision_tree_commit`.
  */
 object lore_revision_tree_commit_options_t {
-    const val SIZE: Long = 1L
+    const val SIZE: Long = 33L
     const val ALIGNMENT: Long = 1L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         ValueLayout.JAVA_BYTE.withName("remote_write"),
+        lore_hash_t.LAYOUT.withName("parent_other"),
     ).withName("lore_revision_tree_commit_options_t") as StructLayout
 
     /**
@@ -15129,6 +17072,17 @@ object lore_revision_tree_commit_options_t {
     fun remote_write(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_write, value)
     }
+
+    /**
+     * The second parent, the merged revision; zero commits a revision with one parent. The
+     * revision the handle was loaded from is always the first parent, so a caller that records a
+     * merge revision loads the handle at the revision the branch continues and names the merged
+     * revision here. A merge revision needs a first parent: a handle loaded from the zero
+     * revision takes no second parent.
+     */
+    const val OFFSET_parent_other: Long = 1L
+    fun parent_other(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_parent_other, 32L)
 }
 
 /**
@@ -15206,7 +17160,8 @@ object lore_revision_tree_delete_complete_event_data_t {
     }
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 16L
     fun error_code(struct: MemorySegment): Int =
@@ -15397,7 +17352,8 @@ object lore_revision_tree_info_event_data_t {
     }
 
     /**
-     * The outcome of the call.
+     * The outcome: the code of the failure that ended it, while `Complete` reports the
+     * verb's own code.
      */
     const val OFFSET_error_code: Long = 148L
     fun error_code(struct: MemorySegment): Int =
@@ -15493,7 +17449,8 @@ object lore_revision_tree_list_children_begin_event_data_t {
         struct.asSlice(OFFSET_revision, 32L)
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 56L
     fun error_code(struct: MemorySegment): Int =
@@ -15942,7 +17899,8 @@ object lore_revision_tree_metadata_set_complete_event_data_t {
     }
 
     /**
-     * The outcome of the call.
+     * The outcome: the code of the failure that ended it, while `Complete` reports the
+     * verb's own code.
      */
     const val OFFSET_error_code: Long = 8L
     fun error_code(struct: MemorySegment): Int =
@@ -16100,7 +18058,8 @@ object lore_revision_tree_modify_complete_event_data_t {
     }
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 12L
     fun error_code(struct: MemorySegment): Int =
@@ -16181,7 +18140,9 @@ object lore_revision_tree_modify_entry_t {
     }
 
     /**
-     * New POSIX permission bits
+     * New mode. Bits 0 to 12 hold the caller's mode, such as POSIX permission bits, of which Lore
+     * reads bit 0 as the executable bit. Bits 13 to 15 are reserved for Lore, and the node keeps
+     * its own: an entry setting any of them is rejected with `LORE_ERROR_CODE_INVALID_ARGUMENTS`.
      */
     const val OFFSET_mode: Long = 12L
     fun mode(struct: MemorySegment): Short =
@@ -16282,7 +18243,8 @@ object lore_revision_tree_move_complete_event_data_t {
     }
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 12L
     fun error_code(struct: MemorySegment): Int =
@@ -16526,7 +18488,8 @@ object lore_revision_tree_node_info_event_data_t {
     }
 
     /**
-     * The file mode bits.
+     * The node's mode, bits 0 to 12, the caller's, of which Lore reads bit 0 as the executable
+     * bit. Bits 13 to 15, which Lore reserves, read as zero.
      */
     const val OFFSET_mode: Long = 92L
     fun mode(struct: MemorySegment): Short =
@@ -16560,7 +18523,8 @@ object lore_revision_tree_node_info_event_data_t {
         struct.asSlice(OFFSET_file_id, 16L)
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 168L
     fun error_code(struct: MemorySegment): Int =
@@ -16765,7 +18729,8 @@ object lore_revision_tree_resolve_path_complete_event_data_t {
         struct.asSlice(OFFSET_revision, 32L)
 
     /**
-     * The outcome of the call.
+     * The outcome: on a failure of the State, any code of the State's error set, while
+     * `Complete` reports the verb's own code.
      */
     const val OFFSET_error_code: Long = 60L
     fun error_code(struct: MemorySegment): Int =
@@ -16798,6 +18763,158 @@ object lore_revision_tree_t {
     fun handle_id(struct: MemorySegment, value: Long) {
         struct.set(ValueLayout.JAVA_LONG, OFFSET_handle_id, value)
     }
+}
+
+/**
+ * Arguments for archiving a scope of the repository.
+ */
+object lore_scope_archive_args_t {
+    const val SIZE: Long = 16L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("id"),
+    ).withName("lore_scope_archive_args_t") as StructLayout
+
+    /**
+     * ID of the scope
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_id, 16L)
+}
+
+/**
+ * Arguments for creating a scope in the repository.
+ */
+object lore_scope_create_args_t {
+    const val SIZE: Long = 32L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("name"),
+        lore_string_t.LAYOUT.withName("id"),
+    ).withName("lore_scope_create_args_t") as StructLayout
+
+    /**
+     * Name of the scope
+     */
+    const val OFFSET_name: Long = 0L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * ID of the scope, empty for a new ID. An archived scope's ID restores the scope under the
+     * name
+     */
+    const val OFFSET_id: Long = 16L
+    fun id(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_id, 16L)
+}
+
+/**
+ * Event data reported for a scope.
+ */
+object lore_scope_event_data_t {
+    const val SIZE: Long = 64L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_context_t.LAYOUT.withName("id"),
+        lore_string_t.LAYOUT.withName("name"),
+        lore_string_t.LAYOUT.withName("creator"),
+        ValueLayout.JAVA_LONG.withName("created"),
+        ValueLayout.JAVA_BYTE.withName("archived"),
+        MemoryLayout.paddingLayout(7),
+    ).withName("lore_scope_event_data_t") as StructLayout
+
+    /**
+     * Scope ID.
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_id, 16L)
+
+    /**
+     * Scope name, empty for an archived scope.
+     */
+    const val OFFSET_name: Long = 16L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
+
+    /**
+     * Identifier of the user who created the scope, empty for the default scope and in a dry run.
+     */
+    const val OFFSET_creator: Long = 32L
+    fun creator(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_creator, 16L)
+
+    /**
+     * Creation time of the scope, in milliseconds since the Unix epoch, zero for the default
+     * scope and in a dry run.
+     */
+    const val OFFSET_created: Long = 48L
+    fun created(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_created)
+    fun created(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_created, value)
+    }
+
+    /**
+     * Set when the scope has been archived.
+     */
+    const val OFFSET_archived: Long = 56L
+    fun archived(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_archived)
+    fun archived(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_archived, value)
+    }
+}
+
+/**
+ * Arguments for retrieving a scope of the repository.
+ */
+object lore_scope_info_args_t {
+    const val SIZE: Long = 16L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("scope"),
+    ).withName("lore_scope_info_args_t") as StructLayout
+
+    /**
+     * ID of the scope, which names an archived scope too, or name of a live scope
+     */
+    const val OFFSET_scope: Long = 0L
+    fun scope(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_scope, 16L)
+}
+
+/**
+ * Arguments for renaming a scope of the repository.
+ */
+object lore_scope_rename_args_t {
+    const val SIZE: Long = 32L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("id"),
+        lore_string_t.LAYOUT.withName("name"),
+    ).withName("lore_scope_rename_args_t") as StructLayout
+
+    /**
+     * ID of the scope
+     */
+    const val OFFSET_id: Long = 0L
+    fun id(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_id, 16L)
+
+    /**
+     * New name of the scope
+     */
+    const val OFFSET_name: Long = 16L
+    fun name(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_name, 16L)
 }
 
 /**
@@ -16850,6 +18967,51 @@ object lore_service_set_executable_args_t {
     const val OFFSET_executable: Long = 0L
     fun executable(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_executable, 16L)
+}
+
+/**
+ * Arguments for moving the external root, where every virtual instance's external directory
+ * lives.
+ */
+object lore_service_set_external_directory_args_t {
+    const val SIZE: Long = 24L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        lore_string_t.LAYOUT.withName("path"),
+        ValueLayout.JAVA_BYTE.withName("adopt"),
+        ValueLayout.JAVA_BYTE.withName("abandon"),
+        MemoryLayout.paddingLayout(6),
+    ).withName("lore_service_set_external_directory_args_t") as StructLayout
+
+    /**
+     * The new external root: an absolute path, one relative to the caller's working directory,
+     * or empty for the default location in the global data directory.
+     */
+    const val OFFSET_path: Long = 0L
+    fun path(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_path, 16L)
+
+    /**
+     * Point the setting at `path`, a root that holds the marker of this global data directory's
+     * root ID and generation, or any marker where `external-root` is missing, and move nothing.
+     */
+    const val OFFSET_adopt: Long = 16L
+    fun adopt(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_adopt)
+    fun adopt(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_adopt, value)
+    }
+
+    /**
+     * Give up the unavailable current root for a new, empty one at `path`, and move nothing.
+     */
+    const val OFFSET_abandon: Long = 17L
+    fun abandon(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_abandon)
+    fun abandon(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_abandon, value)
+    }
 }
 
 /**
@@ -16917,7 +19079,7 @@ object lore_service_status_args_t {
  * and its current metadata.
  */
 object lore_service_status_event_data_t {
-    const val SIZE: Long = 40L
+    const val SIZE: Long = 112L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -16927,6 +19089,15 @@ object lore_service_status_event_data_t {
         ValueLayout.JAVA_LONG.withName("uptime_ms"),
         ValueLayout.JAVA_INT.withName("connection_count"),
         ValueLayout.JAVA_INT.withName("swfs_mount_count"),
+        lore_string_t.LAYOUT.withName("external_root"),
+        ValueLayout.JAVA_INT.withName("external_root_state"),
+        ValueLayout.JAVA_INT.withName("external_leftovers"),
+        ValueLayout.JAVA_BYTE.withName("embedded"),
+        MemoryLayout.paddingLayout(7),
+        lore_string_array_t.LAYOUT.withName("mounted_global_data_directories"),
+        lore_string_array_t.LAYOUT.withName("mounted_paths"),
+        ValueLayout.JAVA_INT.withName("process_id"),
+        MemoryLayout.paddingLayout(4),
     ).withName("lore_service_status_event_data_t") as StructLayout
 
     /**
@@ -16975,6 +19146,71 @@ object lore_service_status_event_data_t {
     fun swfs_mount_count(struct: MemorySegment, value: Int) {
         struct.set(ValueLayout.JAVA_INT, OFFSET_swfs_mount_count, value)
     }
+
+    /**
+     * The path of the caller's external root, empty where its setting can't be read or there is
+     * no global data directory. Reported whether or not the service is running.
+     */
+    const val OFFSET_external_root: Long = 40L
+    fun external_root(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_external_root, 16L)
+
+    /**
+     * Whether the external root can be used. Reported whether or not the service is running.
+     */
+    const val OFFSET_external_root_state: Long = 56L
+    fun external_root_state(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_external_root_state)
+    fun external_root_state(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_external_root_state, value)
+    }
+
+    /**
+     * The number of old external directory roots listed to be removed, 0 where the list can't be
+     * read. Reported whether or not the service is running.
+     */
+    const val OFFSET_external_leftovers: Long = 60L
+    fun external_leftovers(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_external_leftovers)
+    fun external_leftovers(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_external_leftovers, value)
+    }
+
+    /**
+     * Whether the service runs inside a program that doesn't serve from its own executable, as the
+     * Lore CLI does: 1 if so, else 0.
+     */
+    const val OFFSET_embedded: Long = 64L
+    fun embedded(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_embedded)
+    fun embedded(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_embedded, value)
+    }
+
+    /**
+     * The canonical path of each global data directory the service mounts virtual instances
+     * for.
+     */
+    const val OFFSET_mounted_global_data_directories: Long = 72L
+    fun mounted_global_data_directories(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_mounted_global_data_directories, 16L)
+
+    /**
+     * The path of each virtual instance the service mounts.
+     */
+    const val OFFSET_mounted_paths: Long = 88L
+    fun mounted_paths(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_mounted_paths, 16L)
+
+    /**
+     * The service's process ID.
+     */
+    const val OFFSET_process_id: Long = 104L
+    fun process_id(struct: MemorySegment): Int =
+        struct.get(ValueLayout.JAVA_INT, OFFSET_process_id)
+    fun process_id(struct: MemorySegment, value: Int) {
+        struct.set(ValueLayout.JAVA_INT, OFFSET_process_id, value)
+    }
 }
 
 /**
@@ -17000,7 +19236,7 @@ object lore_service_stop_args_t {
  * Arguments for creating a new shared store.
  */
 object lore_shared_store_create_args_t {
-    const val SIZE: Long = 40L
+    const val SIZE: Long = 56L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
@@ -17008,6 +19244,8 @@ object lore_shared_store_create_args_t {
         lore_string_t.LAYOUT.withName("path"),
         ValueLayout.JAVA_BYTE.withName("make_default"),
         MemoryLayout.paddingLayout(7),
+        ValueLayout.JAVA_LONG.withName("max_size"),
+        ValueLayout.JAVA_LONG.withName("max_capacity"),
     ).withName("lore_shared_store_create_args_t") as StructLayout
 
     /**
@@ -17032,6 +19270,27 @@ object lore_shared_store_create_args_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_make_default)
     fun make_default(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_make_default, value)
+    }
+
+    /**
+     * Bytes the store holds before compaction reclaims space; 0 uses the default of 10 GiB
+     */
+    const val OFFSET_max_size: Long = 40L
+    fun max_size(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_max_size)
+    fun max_size(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_max_size, value)
+    }
+
+    /**
+     * Fragments the store holds before eviction removes some; 0 uses the default of 2000000. The
+     * periodic eviction pass treats a value below 1048576 as 1048576
+     */
+    const val OFFSET_max_capacity: Long = 48L
+    fun max_capacity(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_max_capacity)
+    fun max_capacity(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_max_capacity, value)
     }
 }
 
@@ -17132,7 +19391,8 @@ object lore_shared_store_list_args_t {
     ).withName("lore_shared_store_list_args_t") as StructLayout
 
     /**
-     * Whether to load each shared store to search for each instance using it.
+     * Whether to load each shared store to search for each instance using it. A store another
+     * process still holds after the listing's wait is listed without its instances.
      */
     const val OFFSET_include_instances: Long = 0L
     fun include_instances(struct: MemorySegment): Byte =
@@ -17224,14 +19484,14 @@ object lore_shared_store_list_item_t {
         struct.asSlice(OFFSET_store_path, 16L)
 
     /**
-     * Paths to instances using the shared store
+     * Paths to instances using the shared store, empty for a store listed without its instances.
      */
     const val OFFSET_instance_paths: Long = 32L
     fun instance_paths(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_instance_paths, 16L)
 
     /**
-     * Ids of instances using the shared store
+     * Ids of instances using the shared store, empty for a store listed without its instances.
      */
     const val OFFSET_instance_ids: Long = 48L
     fun instance_ids(struct: MemorySegment): MemorySegment =
@@ -17264,11 +19524,13 @@ object lore_shared_store_set_use_automatically_args_t {
  * Arguments for `lore_storage_close`.
  */
 object lore_storage_close_args_t {
-    const val SIZE: Long = 8L
+    const val SIZE: Long = 16L
     const val ALIGNMENT: Long = 8L
 
     val LAYOUT: StructLayout = MemoryLayout.structLayout(
         lore_store_t.LAYOUT.withName("handle"),
+        ValueLayout.JAVA_BYTE.withName("skip_flush"),
+        MemoryLayout.paddingLayout(7),
     ).withName("lore_storage_close_args_t") as StructLayout
 
     /**
@@ -17277,6 +19539,18 @@ object lore_storage_close_args_t {
     const val OFFSET_handle: Long = 0L
     fun handle(struct: MemorySegment): MemorySegment =
         struct.asSlice(OFFSET_handle, 8L)
+
+    /**
+     * Non-zero to release the handle without flushing its stores. What the handle, and the
+     * revision trees closed while it was open, wrote that no flush has written is lost once
+     * nothing holds the stores.
+     */
+    const val OFFSET_skip_flush: Long = 8L
+    fun skip_flush(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_skip_flush)
+    fun skip_flush(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_skip_flush, value)
+    }
 }
 
 /**
@@ -17664,8 +19938,8 @@ object lore_storage_get_file_item_t {
         struct.asSlice(OFFSET_address, 48L)
 
     /**
-     * Destination path; empty rejects with `INVALID_ARGUMENTS`. Multi-fragment writes
-     * stage via `<path>.loretmp` then atomically rename
+     * Destination path, which takes one get at a time; empty rejects with `INVALID_ARGUMENTS`.
+     * Multi-fragment writes go through `<path>.loretmp`, renamed into place atomically
      */
     const val OFFSET_path: Long = 72L
     fun path(struct: MemorySegment): MemorySegment =
@@ -17694,7 +19968,11 @@ object lore_storage_get_file_item_t {
     }
 
     /**
-     * Cache fetched fragments back to the local store, not just write them to `path`
+     * Cache fetched fragments in the local store, not just write them to `path`, as they always
+     * are for a fragment written with `PayloadLocalCachePriority` or one of revision state. A
+     * fetched fragment that is not cached is still written to the local store as an entry
+     * without its payload, so a put of the same content uploads nothing. Either is marked stored
+     * durable
      */
     const val OFFSET_local_cache: Long = 104L
     fun local_cache(struct: MemorySegment): Byte =
@@ -17821,8 +20099,8 @@ object lore_storage_get_file_resolved_item_t {
         struct.asSlice(OFFSET_context, 16L)
 
     /**
-     * Destination path; empty rejects with `INVALID_ARGUMENTS`. Multi-fragment writes stage via
-     * `<path>.loretmp` then atomically rename
+     * Destination path, which takes one get at a time; empty rejects with `INVALID_ARGUMENTS`.
+     * Multi-fragment writes go through `<path>.loretmp`, renamed into place atomically
      */
     const val OFFSET_path: Long = 72L
     fun path(struct: MemorySegment): MemorySegment =
@@ -17851,8 +20129,11 @@ object lore_storage_get_file_resolved_item_t {
     }
 
     /**
-     * Cache fetched fragments and the mapping back to the local store, not just write the content
-     * to `path`
+     * Cache fetched fragments and the mapping in the local store, not just write the content to
+     * `path`, as fragments written with `PayloadLocalCachePriority`, and those of revision state,
+     * always are. A fetched fragment that is not cached is still written to the local store as an
+     * entry without its payload, so a put of the same content uploads nothing. Either is marked
+     * stored durable
      */
     const val OFFSET_local_cache: Long = 104L
     fun local_cache(struct: MemorySegment): Byte =
@@ -17907,7 +20188,9 @@ object lore_storage_get_fragment_event_data_t {
 
     /**
      * The leaf's fragment, describing `bytes`: the compression among its flags, the payload size
-     * and the content size the payload expands to.
+     * and the content size the payload expands to. A hole of the content arrives as a
+     * `LORE_EVENT_STORAGE_GET_FRAGMENT` whose fragment has a `size_payload` of zero and no
+     * payload, covering `size_content` bytes that read as zeros.
      */
     const val OFFSET_fragment: Long = 64L
     fun fragment(struct: MemorySegment): MemorySegment =
@@ -18117,8 +20400,10 @@ object lore_storage_get_item_t {
     }
 
     /**
-     * Cache fetched bytes back to the local store even without the producer's
-     * `PayloadLocalCachePriority` hint
+     * Cache fetched bytes in the local store, as they always are for a fragment written with
+     * `PayloadLocalCachePriority` or one of revision state. A fetched fragment whose bytes are not
+     * cached is still written to the local store as an entry without its payload, so a put of
+     * the same content uploads nothing. Either is marked stored durable
      */
     const val OFFSET_local_cache: Long = 89L
     fun local_cache(struct: MemorySegment): Byte =
@@ -18417,8 +20702,10 @@ object lore_storage_get_resolved_item_t {
     }
 
     /**
-     * Cache fetched bytes back to the local store even without the producer's
-     * `PayloadLocalCachePriority` hint
+     * Cache fetched bytes in the local store, as they always are for a fragment written with
+     * `PayloadLocalCachePriority` or one of revision state. A fetched fragment whose bytes are not
+     * cached is still written to the local store as an entry without its payload, so a put of
+     * the same content uploads nothing. Either is marked stored durable
      */
     const val OFFSET_local_cache: Long = 73L
     fun local_cache(struct: MemorySegment): Byte =
@@ -18430,8 +20717,9 @@ object lore_storage_get_resolved_item_t {
     /**
      * Deliver one `GET_FRAGMENT` per leaf fragment in content order in place of `GET_DATA`, each
      * carrying the leaf's fragment and its payload as stored, with `streaming` ignored. No leaf
-     * is expanded or checked against its hash. An item with `data_out` supplied rejects with
-     * `INVALID_ARGUMENTS`
+     * is expanded or checked against its hash. A hole of the content arrives as a `GET_FRAGMENT`
+     * whose fragment has a `size_payload` of zero and no payload, covering `size_content` bytes
+     * that read as zeros. An item with `data_out` supplied rejects with `INVALID_ARGUMENTS`
      */
     const val OFFSET_fragments: Long = 74L
     fun fragments(struct: MemorySegment): Byte =
@@ -19347,8 +21635,8 @@ object lore_storage_open_args_t {
 
     /**
      * Soft cap on total immutable-store bytes (compactor target). A non-zero cache target enables
-     * incremental background GC for the handle; `0` then selects the default. Shared disk backends
-     * inherit the first opener's value
+     * incremental background GC for the handle; `0` then selects the default. A store this
+     * process already has open takes these targets; a shared store keeps its own instead
      */
     const val OFFSET_cache_target_bytes: Long = 48L
     fun cache_target_bytes(struct: MemorySegment): Long =
@@ -19359,7 +21647,8 @@ object lore_storage_open_args_t {
 
     /**
      * Soft cap on immutable-store fragment count (evictor target). A non-zero cache target enables
-     * incremental background GC for the handle; `0` then selects the default
+     * incremental background GC for the handle; `0` then selects the default. A store this
+     * process already has open takes these targets; a shared store keeps its own instead
      */
     const val OFFSET_cache_target_fragments: Long = 56L
     fun cache_target_fragments(struct: MemorySegment): Long =
@@ -19495,7 +21784,9 @@ object lore_storage_put_file_item_t {
         lore_string_t.LAYOUT.withName("path"),
         ValueLayout.JAVA_BYTE.withName("remote_write"),
         ValueLayout.JAVA_BYTE.withName("local_cache"),
-        MemoryLayout.paddingLayout(6),
+        ValueLayout.JAVA_BYTE.withName("remote_query"),
+        ValueLayout.JAVA_BYTE.withName("skip_holes"),
+        MemoryLayout.paddingLayout(4),
         ValueLayout.JAVA_LONG.withName("fixed_size_chunk"),
     ).withName("lore_storage_put_file_item_t") as StructLayout
 
@@ -19549,6 +21840,54 @@ object lore_storage_put_file_item_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_local_cache)
     fun local_cache(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_local_cache, value)
+    }
+
+    /**
+     * Ask the remote whether it already holds each fragment at its exact address before
+     * compressing and uploading it, and upload none it holds. With `local_cache`, a fragment the
+     * remote holds is still compressed for the local copy, and only its upload is spared. Costs a
+     * round trip per fragment the local store does not know as stored remotely. A fragment it
+     * knows under another context the remote holds is copied from there first, and asked about
+     * only if the remote refuses the copy. Takes effect only where `remote_write` does. The field
+     * sits in what was padding, so zero the whole item with `memset`, or give it static storage,
+     * before setting its fields: a non-zero padding byte from a caller built against an older
+     * header turns the query on
+     */
+    const val OFFSET_remote_query: Long = 58L
+    fun remote_query(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_query)
+    fun remote_query(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_query, value)
+    }
+
+    /**
+     * Read only the ranges of the file the file system holds data for, and store each hole between
+     * them as a hole in the fragment list: never read, hashed or stored. A hole is a range holding
+     * no data, never written, or allocated and never written (an unwritten extent), as the file
+     * system's extent map tells on Linux and `SEEK_DATA` on macOS, each with the file synced
+     * first. APFS allocates a hole of under 16 MiB beside data as zeros when it writes that data
+     * out, so such a range is data there. On Windows, on NTFS, everything at or past the
+     * file's valid data length was never written and is a hole, in a file that is sparse or not;
+     * below it, and on any other file system, a hole is a range a sparse file leaves unallocated,
+     * and every allocated range is data. Where the put cannot write the file's data out first, as
+     * for a read-only file or while another handle to it shares no write access, the whole file
+     * is data, with no hole, and so is a file whose data its file system may keep elsewhere until
+     * it is read, as a cloud placeholder, an offline file or one behind a reparse point. Without
+     * this field the file is read whole, and nothing here applies.
+     * Zeros written to the file are data and stored as such: a file with a hole and the same file
+     * with zeros written over it get different addresses, unless the file system itself leaves
+     * those zeros unallocated, as NTFS can for a small write of zeros alone in an allocation unit
+     * of a sparse file: then they are a hole. A file larger than one fragment that has holes gets
+     * a different address than it gets without this; one without holes gets the same.
+     * `lore_storage_get_file` leaves each hole unwritten, a hole of the file it writes. The field
+     * sits in what was padding, after `remote_query`, so zero the whole item before setting its
+     * fields, as for `remote_query`
+     */
+    const val OFFSET_skip_holes: Long = 59L
+    fun skip_holes(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_skip_holes)
+    fun skip_holes(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_skip_holes, value)
     }
 
     /**
@@ -19638,7 +21977,9 @@ object lore_storage_put_file_resolved_item_t {
         lore_string_t.LAYOUT.withName("path"),
         ValueLayout.JAVA_BYTE.withName("remote_write"),
         ValueLayout.JAVA_BYTE.withName("local_cache"),
-        MemoryLayout.paddingLayout(6),
+        ValueLayout.JAVA_BYTE.withName("remote_query"),
+        ValueLayout.JAVA_BYTE.withName("skip_holes"),
+        MemoryLayout.paddingLayout(4),
         ValueLayout.JAVA_LONG.withName("fixed_size_chunk"),
     ).withName("lore_storage_put_file_resolved_item_t") as StructLayout
 
@@ -19702,6 +22043,36 @@ object lore_storage_put_file_resolved_item_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_local_cache)
     fun local_cache(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_local_cache, value)
+    }
+
+    /**
+     * Ask the remote whether it already holds each fragment at its exact address before
+     * compressing and uploading it, and upload none it holds. With `local_cache`, a fragment the
+     * remote holds is still compressed for the local copy, and only its upload is spared. Costs a
+     * round trip per fragment the local store does not know as stored remotely. A fragment it
+     * knows under another context the remote holds is copied from there first, and asked about
+     * only if the remote refuses the copy. Takes effect only where `remote_write` does. The field
+     * sits in what was padding, so zero the whole item with `memset`, or give it static storage,
+     * before setting its fields: a non-zero padding byte from a caller built against an older
+     * header turns the query on
+     */
+    const val OFFSET_remote_query: Long = 90L
+    fun remote_query(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_query)
+    fun remote_query(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_query, value)
+    }
+
+    /**
+     * Store each hole of the file as a hole in the fragment list rather than reading it, as
+     * `lore_storage_put_file` does. The field sits in what was padding, after `remote_query`, so
+     * zero the whole item before setting its fields, as for `remote_query`
+     */
+    const val OFFSET_skip_holes: Long = 91L
+    fun skip_holes(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_skip_holes)
+    fun skip_holes(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_skip_holes, value)
     }
 
     /**
@@ -19831,7 +22202,8 @@ object lore_storage_put_item_t {
         lore_bytes_t.LAYOUT.withName("data"),
         ValueLayout.JAVA_BYTE.withName("remote_write"),
         ValueLayout.JAVA_BYTE.withName("local_cache"),
-        MemoryLayout.paddingLayout(6),
+        ValueLayout.JAVA_BYTE.withName("remote_query"),
+        MemoryLayout.paddingLayout(5),
         ValueLayout.JAVA_LONG.withName("fixed_size_chunk"),
     ).withName("lore_storage_put_item_t") as StructLayout
 
@@ -19884,6 +22256,24 @@ object lore_storage_put_item_t {
         struct.get(ValueLayout.JAVA_BYTE, OFFSET_local_cache)
     fun local_cache(struct: MemorySegment, value: Byte) {
         struct.set(ValueLayout.JAVA_BYTE, OFFSET_local_cache, value)
+    }
+
+    /**
+     * Ask the remote whether it already holds each fragment at its exact address before
+     * compressing and uploading it, and upload none it holds. With `local_cache`, a fragment the
+     * remote holds is still compressed for the local copy, and only its upload is spared. Costs a
+     * round trip per fragment the local store does not know as stored remotely. A fragment it
+     * knows under another context the remote holds is copied from there first, and asked about
+     * only if the remote refuses the copy. Takes effect only where `remote_write` does. The field
+     * sits in what was padding, so zero the whole item with `memset`, or give it static storage,
+     * before setting its fields: a non-zero padding byte from a caller built against an older
+     * header turns the query on
+     */
+    const val OFFSET_remote_query: Long = 58L
+    fun remote_query(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_query)
+    fun remote_query(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_query, value)
     }
 
     /**
@@ -19975,7 +22365,8 @@ object lore_storage_put_resolved_item_t {
         lore_bytes_t.LAYOUT.withName("data"),
         ValueLayout.JAVA_BYTE.withName("remote_write"),
         ValueLayout.JAVA_BYTE.withName("local_cache"),
-        MemoryLayout.paddingLayout(6),
+        ValueLayout.JAVA_BYTE.withName("remote_query"),
+        MemoryLayout.paddingLayout(5),
         ValueLayout.JAVA_LONG.withName("fixed_size_chunk"),
     ).withName("lore_storage_put_resolved_item_t") as StructLayout
 
@@ -20042,6 +22433,24 @@ object lore_storage_put_resolved_item_t {
     }
 
     /**
+     * Ask the remote whether it already holds each fragment at its exact address before
+     * compressing and uploading it, and upload none it holds. With `local_cache`, a fragment the
+     * remote holds is still compressed for the local copy, and only its upload is spared. Costs a
+     * round trip per fragment the local store does not know as stored remotely. A fragment it
+     * knows under another context the remote holds is copied from there first, and asked about
+     * only if the remote refuses the copy. Takes effect only where `remote_write` does. The field
+     * sits in what was padding, so zero the whole item with `memset`, or give it static storage,
+     * before setting its fields: a non-zero padding byte from a caller built against an older
+     * header turns the query on
+     */
+    const val OFFSET_remote_query: Long = 90L
+    fun remote_query(struct: MemorySegment): Byte =
+        struct.get(ValueLayout.JAVA_BYTE, OFFSET_remote_query)
+    fun remote_query(struct: MemorySegment, value: Byte) {
+        struct.set(ValueLayout.JAVA_BYTE, OFFSET_remote_query, value)
+    }
+
+    /**
      * Leaf fragment size cap for large buffers; `0` lets the writer choose. Ignored for buffers
      * under `FRAGMENT_SIZE_THRESHOLD`
      */
@@ -20051,6 +22460,52 @@ object lore_storage_put_resolved_item_t {
     fun fixed_size_chunk(struct: MemorySegment, value: Long) {
         struct.set(ValueLayout.JAVA_LONG, OFFSET_fixed_size_chunk, value)
     }
+}
+
+/**
+ * What one `lore_storage_put*` or `lore_storage_upload` call cost, sent once
+ * every item of the call has finished, at statistics level one and above.
+ * 
+ * A call with no items, or one that fails before it reaches its items, sends
+ * none. The counts cover the whole call, so a call of one item reports that
+ * item's cost.
+ */
+object lore_storage_put_stats_event_data_t {
+    const val SIZE: Long = 232L
+    const val ALIGNMENT: Long = 8L
+
+    val LAYOUT: StructLayout = MemoryLayout.structLayout(
+        ValueLayout.JAVA_LONG.withName("items"),
+        ValueLayout.JAVA_LONG.withName("items_failed"),
+        lore_fragment_stats_data_t.LAYOUT.withName("fragments"),
+    ).withName("lore_storage_put_stats_event_data_t") as StructLayout
+
+    /**
+     * The call's items, those a cancel kept from starting included.
+     */
+    const val OFFSET_items: Long = 0L
+    fun items(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_items)
+    fun items(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_items, value)
+    }
+
+    /**
+     * Of `items`, those that failed or that a cancel kept from starting.
+     */
+    const val OFFSET_items_failed: Long = 8L
+    fun items_failed(struct: MemorySegment): Long =
+        struct.get(ValueLayout.JAVA_LONG, OFFSET_items_failed)
+    fun items_failed(struct: MemorySegment, value: Long) {
+        struct.set(ValueLayout.JAVA_LONG, OFFSET_items_failed, value)
+    }
+
+    /**
+     * What the call's fragment writes cost.
+     */
+    const val OFFSET_fragments: Long = 16L
+    fun fragments(struct: MemorySegment): MemorySegment =
+        struct.asSlice(OFFSET_fragments, 216L)
 }
 
 /**
@@ -20524,6 +22979,7 @@ object AllLayouts {
         lore_branch_merge_abort_begin_event_data_t.LAYOUT,
         lore_branch_merge_abort_end_event_data_t.LAYOUT,
         lore_branch_merge_conflict_file_event_data_t.LAYOUT,
+        lore_branch_merge_conflicts_list_args_t.LAYOUT,
         lore_branch_merge_into_args_t.LAYOUT,
         lore_branch_merge_into_file_begin_event_data_t.LAYOUT,
         lore_branch_merge_into_file_end_event_data_t.LAYOUT,
@@ -20534,6 +22990,8 @@ object AllLayouts {
         lore_branch_merge_into_revision_event_data_t.LAYOUT,
         lore_branch_merge_into_sync_begin_event_data_t.LAYOUT,
         lore_branch_merge_into_sync_end_event_data_t.LAYOUT,
+        lore_branch_merge_link_pin_conflict_event_data_t.LAYOUT,
+        lore_branch_merge_link_pin_resolved_event_data_t.LAYOUT,
         lore_branch_merge_link_skipped_event_data_t.LAYOUT,
         lore_branch_merge_resolve_args_t.LAYOUT,
         lore_branch_merge_resolve_file_event_data_t.LAYOUT,
@@ -20570,6 +23028,7 @@ object AllLayouts {
         lore_branch_push_stats_event_data_t.LAYOUT,
         lore_branch_reset_args_t.LAYOUT,
         lore_branch_reset_event_data_t.LAYOUT,
+        lore_branch_scope_event_data_t.LAYOUT,
         lore_branch_switch_args_t.LAYOUT,
         lore_branch_switch_begin_event_data_t.LAYOUT,
         lore_branch_switch_data_t.LAYOUT,
@@ -20598,7 +23057,6 @@ object AllLayouts {
         lore_dependency_resolve_item_event_data_t.LAYOUT,
         lore_end_event_data_t.LAYOUT,
         lore_error_detail_t.LAYOUT,
-        lore_error_event_data_t.LAYOUT,
         lore_event_callback_config_t.LAYOUT,
         lore_event_t.LAYOUT,
         lore_eviction_begin_event_data_t.LAYOUT,
@@ -20655,6 +23113,9 @@ object AllLayouts {
         lore_file_stage_move_args_t.LAYOUT,
         lore_file_stage_progress_event_data_t.LAYOUT,
         lore_file_stage_revision_event_data_t.LAYOUT,
+        lore_file_unmergeable_event_data_t.LAYOUT,
+        lore_file_unmergeable_set_args_t.LAYOUT,
+        lore_file_unmergeable_show_args_t.LAYOUT,
         lore_file_unstage_args_t.LAYOUT,
         lore_file_unstage_begin_event_data_t.LAYOUT,
         lore_file_unstage_count_data_t.LAYOUT,
@@ -20687,6 +23148,7 @@ object AllLayouts {
         lore_link_info_event_data_t.LAYOUT,
         lore_link_list_args_t.LAYOUT,
         lore_link_list_staged_args_t.LAYOUT,
+        lore_link_pin_side_data_t.LAYOUT,
         lore_link_remove_args_t.LAYOUT,
         lore_link_staged_entry_event_data_t.LAYOUT,
         lore_link_update_args_t.LAYOUT,
@@ -20713,6 +23175,7 @@ object AllLayouts {
         lore_notification_branch_created_event_data_t.LAYOUT,
         lore_notification_branch_deleted_event_data_t.LAYOUT,
         lore_notification_branch_pushed_event_data_t.LAYOUT,
+        lore_notification_repository_renamed_event_data_t.LAYOUT,
         lore_notification_resource_locked_event_data_t.LAYOUT,
         lore_notification_resource_unlocked_event_data_t.LAYOUT,
         lore_notification_subscribe_args_t.LAYOUT,
@@ -20759,6 +23222,7 @@ object AllLayouts {
         lore_repository_metadata_get_args_t.LAYOUT,
         lore_repository_metadata_set_args_t.LAYOUT,
         lore_repository_release_args_t.LAYOUT,
+        lore_repository_rename_args_t.LAYOUT,
         lore_repository_state_dump_event_data_t.LAYOUT,
         lore_repository_state_dump_node_event_data_t.LAYOUT,
         lore_repository_status_args_t.LAYOUT,
@@ -20800,9 +23264,30 @@ object AllLayouts {
         lore_revision_diff_file_event_data_t.LAYOUT,
         lore_revision_find_args_t.LAYOUT,
         lore_revision_find_event_data_t.LAYOUT,
+        lore_revision_graph_branch_archive_args_t.LAYOUT,
+        lore_revision_graph_branch_create_args_t.LAYOUT,
+        lore_revision_graph_branch_event_data_t.LAYOUT,
+        lore_revision_graph_branch_list_args_t.LAYOUT,
+        lore_revision_graph_branch_metadata_entry_array_t.LAYOUT,
+        lore_revision_graph_branch_metadata_entry_t.LAYOUT,
+        lore_revision_graph_branch_metadata_event_data_t.LAYOUT,
+        lore_revision_graph_branch_metadata_get_args_t.LAYOUT,
+        lore_revision_graph_branch_metadata_set_args_t.LAYOUT,
+        lore_revision_graph_branch_push_args_t.LAYOUT,
+        lore_revision_graph_branch_push_options_t.LAYOUT,
+        lore_revision_graph_branch_pushed_event_data_t.LAYOUT,
+        lore_revision_graph_branch_resolve_args_t.LAYOUT,
+        lore_revision_graph_branch_sync_args_t.LAYOUT,
+        lore_revision_graph_branch_sync_options_t.LAYOUT,
+        lore_revision_graph_branch_synced_event_data_t.LAYOUT,
+        lore_revision_graph_instance_event_data_t.LAYOUT,
+        lore_revision_graph_location_complete_event_data_t.LAYOUT,
+        lore_revision_graph_revision_event_data_t.LAYOUT,
+        lore_revision_graph_revision_resolve_args_t.LAYOUT,
         lore_revision_history_args_t.LAYOUT,
         lore_revision_history_entry_event_data_t.LAYOUT,
         lore_revision_history_event_data_t.LAYOUT,
+        lore_revision_identifier_t.LAYOUT,
         lore_revision_info_args_t.LAYOUT,
         lore_revision_info_delta_event_data_t.LAYOUT,
         lore_revision_info_event_data_t.LAYOUT,
@@ -20881,8 +23366,14 @@ object AllLayouts {
         lore_revision_tree_resolve_path_args_t.LAYOUT,
         lore_revision_tree_resolve_path_complete_event_data_t.LAYOUT,
         lore_revision_tree_t.LAYOUT,
+        lore_scope_archive_args_t.LAYOUT,
+        lore_scope_create_args_t.LAYOUT,
+        lore_scope_event_data_t.LAYOUT,
+        lore_scope_info_args_t.LAYOUT,
+        lore_scope_rename_args_t.LAYOUT,
         lore_service_message_event_data_t.LAYOUT,
         lore_service_set_executable_args_t.LAYOUT,
+        lore_service_set_external_directory_args_t.LAYOUT,
         lore_service_set_use_automatically_args_t.LAYOUT,
         lore_service_start_args_t.LAYOUT,
         lore_service_status_args_t.LAYOUT,
@@ -20959,6 +23450,7 @@ object AllLayouts {
         lore_storage_put_resolved_args_t.LAYOUT,
         lore_storage_put_resolved_item_array_t.LAYOUT,
         lore_storage_put_resolved_item_t.LAYOUT,
+        lore_storage_put_stats_event_data_t.LAYOUT,
         lore_storage_remote_config_t.LAYOUT,
         lore_storage_upload_args_t.LAYOUT,
         lore_storage_upload_item_array_t.LAYOUT,

@@ -1,4 +1,4 @@
-// Generated from lore.h 0.14.0 by :codegen. Do not edit.
+// Generated from lore.h 0.16.0 by :codegen. Do not edit.
 package com.dzmitryj.lorelens.ffi.generated
 
 /**
@@ -24,8 +24,9 @@ enum class LoreStatus(val code: Int, val message: String) {
     MAINTENANCE(30, "Server is in maintenance mode"),
     SLOW_DOWN(31, "Store overloaded, slow down"),
     SERVICE_UNAVAILABLE(32, "Lore service unavailable: {reason}"),
+    CANCELLED(33, "Operation cancelled"),
     NOTHING_STAGED(40, "Nothing staged for commit"),
-    BRANCH_ADVANCED(41, "Branch has been advanced by another instance, sync and re-stage to commit"),
+    BRANCH_ADVANCED(41, "The branch's latest revision has moved on; {reason}"),
     DIVERGENT(42, "Branch history is divergent"),
     CONFLICT(43, "Unable to commit when {path} is still in conflict"),
     LOCAL_MODIFICATIONS(44, "Local modifications prevent synchronization"),
@@ -36,9 +37,13 @@ enum class LoreStatus(val code: Int, val message: String) {
     DELETE_DEFAULT(49, "Unable to delete default branch: {branch}"),
     MOUNTS_BUSY(51, "Mounts are busy: {paths}"),
     LINK_DIVERGENT(52, "Can't push the link at {path} (branch {branch}): the remote branch has newer revisions than yours"),
+    LINK_PINS_DIVERGE(53, "The mounts of linked repository {repository} disagree on their revision, branch or flags: {mounts}; pin them at one revision with `lore link update <mount>`, and remove and add again a mount whose flags differ"),
+    REPOSITORY_RENAME_INCOMPLETE(54, "The rename of repository {repository} may be incomplete; run the same rename of {repository} again to complete it, or rename it back to its old name"),
+    WOULD_BLOCK(55, "The instance is in use by another command or process; retry later"),
     ALREADY_LINKED(56, "Target repository is already used in a layer"),
     BRANCH_ALREADY_EXISTS(57, "Branch {branch} already exists, use switch instead"),
     REPOSITORY_ALREADY_EXISTS(58, "Repository already exist in path {path}"),
+    ALREADY_EXISTS(59, "Already exists"),
     NOT_FOUND(79, "Not found"),
     ADDRESS_NOT_FOUND(80, "Address not found: {}"),
     PAYLOAD_NOT_FOUND(81, "Payload not found: {}"),
@@ -61,6 +66,8 @@ enum class LoreStatus(val code: Int, val message: String) {
     MAX_HISTORY_SEARCH_DEPTH(119, "Branch history has reached maximum search depth"),
     INEFFICIENT_COMPRESSION(120, "Compression would be inefficient"),
     SHUT_DOWN(193, "Lore has been shut down"),
+    CALLS_STILL_RUNNING(194, "Calls are still running, so the library was not shut down"),
+    SHUT_DOWN_IN_CALLBACK(195, "Shutdown was called from inside an event callback"),
     ;
 
     companion object {

@@ -1,51 +1,51 @@
 {
-  "v0.14.0": {
-    "interfaceVersion": "0.14.0",
+  "v0.16.0": {
+    "interfaceVersion": "0.16.0",
     "errorCodes": {
       "path": "lore-base/src/error.rs",
-      "sha256": "fed5bf5ef7f571182c8cd052f30fa2ed79c0d00ddc6d5d3973c8db59674fa895"
+      "sha256": "cd99c28600a1b6d5f2a158bf5744c59960cc9252af61fa08fab682f617ee98f3"
     },
     "server": {
       "win-x64": {
-        "file": "loreserver-v0.14.0-x86_64-pc-windows-msvc.zip",
-        "sha256": "118b9db157d85a34c5988c4d475cacc7dab50f7cef8b547ecf4c6cdb808db22f",
+        "file": "loreserver-v0.16.0-x86_64-pc-windows-msvc.zip",
+        "sha256": "6ab4957f13da874688d4355e9e54c1fb56a4ee67798a4accd55d115a9006720e",
         "binary": "loreserver.exe"
       },
       "linux-x64": {
-        "file": "loreserver-v0.14.0-x86_64-unknown-linux-gnu.tar.gz",
-        "sha256": "900c0b508d2bb8856d9de1824c457b10bd3b33c1e0927fdecd9ed8511446cf81",
+        "file": "loreserver-v0.16.0-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "326f2044480736b72ad3381e6fce20c806684c6726aeb94635e5565edda1a0a4",
         "binary": "loreserver"
       },
       "linux-arm64": {
-        "file": "loreserver-v0.14.0-aarch64-unknown-linux-gnu-neoverse-512tvb.tar.gz",
-        "sha256": "a25fba6be87529e6448180fec9d9af5b254d9ecadf4160f59ec7aad30801b077",
+        "file": "loreserver-v0.16.0-aarch64-unknown-linux-gnu-neoverse-512tvb.tar.gz",
+        "sha256": "cd2b05ec0d51f88970b9242f8df162150fe8a482e93defaad5c5a662906e22a3",
         "binary": "loreserver"
       },
       "mac-arm64": {
-        "file": "loreserver-v0.14.0-aarch64-apple-darwin.tar.gz",
-        "sha256": "38192a71c9341b4d2ab5891713d2b96e59a07b3a02be70ec918e6032b3bb97f6",
+        "file": "loreserver-v0.16.0-aarch64-apple-darwin.tar.gz",
+        "sha256": "d1b34e49ed2e888c38aae05e5e8bb8139525ecf2682195aed9a57041a66bf0ce",
         "binary": "loreserver"
       }
     },
     "assets": {
       "win-x64": {
-        "file": "liblore-v0.14.0-x86_64-pc-windows-msvc.zip",
-        "sha256": "e5a1bccd59dd8b4a5cc898f3a0e1e381a4b48f0c087df1d26f29361a76f95768",
+        "file": "liblore-v0.16.0-x86_64-pc-windows-msvc.zip",
+        "sha256": "b012d4b7f2111955c59fc17db7217db7cb6d3dd1bdcf534146316a9f0de8cee6",
         "library": "lore.dll"
       },
       "linux-x64": {
-        "file": "liblore-v0.14.0-x86_64-unknown-linux-gnu.tar.gz",
-        "sha256": "9cdbd569f1ae55ef08824f563daea374394fd4ef18f7aa0cb330c4dcf488006d",
+        "file": "liblore-v0.16.0-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "c06614c71aaa91507d9f4565f2659946342750f2d01c0cac5235c3119f71f213",
         "library": "liblore.so"
       },
       "linux-arm64": {
-        "file": "liblore-v0.14.0-aarch64-unknown-linux-gnu-neoverse-512tvb.tar.gz",
-        "sha256": "ae64513fc31fb39145013034ba9c43e54e1cff474c9171c8828cb0bf460e727c",
+        "file": "liblore-v0.16.0-aarch64-unknown-linux-gnu-neoverse-512tvb.tar.gz",
+        "sha256": "35f028e8a3e29cacad2401cd04e816ab90cb9b540198057cccf9757dd01e59ba",
         "library": "liblore.so"
       },
       "mac-arm64": {
-        "file": "liblore-v0.14.0-aarch64-apple-darwin.tar.gz",
-        "sha256": "0233553f87af407523f8c0ce4a1191aade21a9733302d93611b4fad4a200d752",
+        "file": "liblore-v0.16.0-aarch64-apple-darwin.tar.gz",
+        "sha256": "e9fed72e4d3fac85137971aabc8f3db59d1971633954ef63698f5479dc7790cf",
         "library": "liblore.dylib"
       }
     }
